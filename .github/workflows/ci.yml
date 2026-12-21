@@ -1,0 +1,214 @@
+name: CI
+
+# Every job installs the pinned tools and calls `bash scripts/ci_local.sh <job>`; the checks live in that script so
+# the same commands run locally. Tool versions are read from scripts/ci/versions.env (single place for script and workflow).
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Install Terragrunt
+        run: |
+          set -euo pipefail
+          v="${TERRAGRUNT_VERSION}"
+          base="https://github.com/gruntwork-io/terragrunt/releases/download/v${v}"
+          file="terragrunt_linux_amd64"
+          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          curl -fsSLO "$base/$file"
+          curl -fsSLo sums "$base/SHA256SUMS"
+          grep " \*\?$file$" sums | sha256sum -c -
+          install -m 0755 terragrunt_linux_amd64 "$HOME/.local/bin/terragrunt"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run check
+        run: bash scripts/ci_local.sh fmt
+
+  validate:
+    name: Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Run check
+        run: bash scripts/ci_local.sh validate
+
+  tflint:
+    name: TFLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Install tflint
+        run: |
+          set -euo pipefail
+          v="${TFLINT_VERSION}"
+          base="https://github.com/terraform-linters/tflint/releases/download/v${v}"
+          file="tflint_linux_amd64.zip"
+          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          curl -fsSLO "$base/$file"
+          curl -fsSLo sums "$base/checksums.txt"
+          grep " \*\?$file$" sums | sha256sum -c -
+          unzip -oq tflint_linux_amd64.zip tflint -d "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run check
+        run: bash scripts/ci_local.sh tflint
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Run check
+        run: bash scripts/ci_local.sh test
+
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Install terraform-docs
+        run: |
+          set -euo pipefail
+          v="${TERRAFORM_DOCS_VERSION}"
+          base="https://github.com/terraform-docs/terraform-docs/releases/download/v${v}"
+          file="terraform-docs-v${v}-linux-amd64.tar.gz"
+          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          curl -fsSLO "$base/$file"
+          curl -fsSLo sums "$base/terraform-docs-v${v}.sha256sum"
+          grep " \*\?$file$" sums | sha256sum -c -
+          tar -xzf "$file" -C "$HOME/.local/bin" terraform-docs
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run check
+        run: bash scripts/ci_local.sh docs
+
+  actionlint:
+    name: Actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          v="${ACTIONLINT_VERSION}"
+          base="https://github.com/rhysd/actionlint/releases/download/v${v}"
+          file="actionlint_${v}_linux_amd64.tar.gz"
+          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          curl -fsSLO "$base/$file"
+          curl -fsSLo sums "$base/actionlint_${v}_checksums.txt"
+          grep " \*\?$file$" sums | sha256sum -c -
+          tar -xzf "$file" -C "$HOME/.local/bin" actionlint
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run check
+        run: bash scripts/ci_local.sh actionlint
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read pinned versions
+        run: grep -E '^[A-Z_]+=' scripts/ci/versions.env >> "$GITHUB_ENV"
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          v="${GITLEAKS_VERSION}"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${v}"
+          file="gitleaks_${v}_linux_x64.tar.gz"
+          mkdir -p "$HOME/.local/bin" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          curl -fsSLO "$base/$file"
+          curl -fsSLo sums "$base/gitleaks_${v}_checksums.txt"
+          grep " \*\?$file$" sums | sha256sum -c -
+          tar -xzf "$file" -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run check
+        run: bash scripts/ci_local.sh secrets
+
+  ci:
+    name: ci
+    if: always()
+    needs: [fmt, validate, tflint, test, docs, actionlint, secrets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - name: Require every job to succeed
+        run: |
+          echo "$NEEDS" | python3 -c 'import json,sys; r={k:v["result"] for k,v in json.load(sys.stdin).items()}; print(r); sys.exit(0 if r and all(v=="success" for v in r.values()) else 1)'

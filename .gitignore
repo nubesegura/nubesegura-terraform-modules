@@ -1,0 +1,19 @@
+# Local working files (never published)
+ai-related-docs/
+specs/
+
+# Terraform and Terragrunt
+.terraform/
+.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+# A library sets version ranges; consumers commit their own lock files
+blocks/**/.terraform.lock.hcl
+
+# Local environment values
+.env
+.env.*
+!.env.example

@@ -1,1 +1,61 @@
 # nubesegura-terraform-modules
+
+Public library of generic Terraform blocks for AWS, shared by the nubesegura projects. A block is one AWS building
+block with its tightly coupled resources, secure defaults and no application logic.
+
+Spanish version: [docs-es/README.md](docs-es/README.md).
+
+## Status
+
+No block is published yet and no version tag exists. This repository currently holds the rules, the Terragrunt
+template and the checks that every block must pass. Releases are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Three-layer model
+
+| Layer | Lives in | Content |
+|---|---|---|
+| Blocks | this repository, `blocks/<name>/` | Generic Terraform blocks, versioned by tag |
+| Components | each application repository | Compositions of blocks for one application |
+| Terragrunt units | each application repository | Environments, regions, state and account values |
+
+This repository holds no environments, state, account values or Terragrunt units. The
+[Terragrunt template](templates/terragrunt/) is a starting point that application repositories copy; nothing reads it
+at runtime.
+
+## Using a block
+
+Pin a block by tag, never by branch:
+
+```hcl
+module "example" {
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/<name>?ref=vX.Y.Z"
+}
+```
+
+One version covers the whole repository. Each changelog line names the block it affects, so you can skip changes to
+blocks you do not use. Breaking changes are marked **BREAKING** with the migration step.
+
+Blocks build resource names from parts you pass (`context`, `region_code`, `env_type`, optional descriptor) and take
+the mandatory tags from your provider `default_tags`.
+
+## Supported versions
+
+| Tool | Version |
+|---|---|
+| Terraform | `~> 1.16` (CI runs 1.16.2) |
+| `hashicorp/aws` provider | `>= 6.37.0, < 7.0.0` |
+| Terragrunt (template only) | 1.1.5 |
+
+## Contributing
+
+Version rules, release steps and the block contract are in [CONTRIBUTING.md](CONTRIBUTING.md). Run the same checks
+as CI before pushing:
+
+```bash
+bash scripts/ci_local.sh          # all jobs
+bash scripts/ci_local.sh <job>    # fmt, validate, tflint, test, docs, actionlint, secrets
+```
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
