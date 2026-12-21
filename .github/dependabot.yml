@@ -1,0 +1,36 @@
+version: 2
+multi-ecosystem-groups:
+  weekly:
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Panama
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: deps
+updates:
+  # Actions are pinned by commit SHA: Dependabot bumps the SHA and the version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    patterns:
+      - "*"
+    multi-ecosystem-group: weekly
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Provider constraints of each block. A raise of an upper bound across a major version is a candidate MAJOR release.
+  - package-ecosystem: terraform
+    directories:
+      - /blocks/*
+    patterns:
+      - "*"
+    multi-ecosystem-group: weekly
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
