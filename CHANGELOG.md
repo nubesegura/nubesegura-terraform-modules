@@ -9,6 +9,39 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+Data blocks. The new inputs of `eventbridge-rule` are optional and change nothing for v0.2.0 callers on a custom bus; on
+the `default` bus the output `rule_arn` changes (see Fixed).
+
+### Added
+
+- `blocks/s3-bucket`: new block. Private bucket with versioning, KMS encryption, TLS-only policy, and optional lifecycle
+  rules, policy statements and EventBridge notifications. No server access logs.
+- `blocks/secretsmanager-secret`: new block. Encrypted secret with TLS-only policy, optional first value through an
+  ephemeral input and a write-only argument, and optional rotation by the caller's function.
+- `blocks/rds-postgres`: new block. Private encrypted PostgreSQL instance with its subnet group, TLS-only parameter group,
+  engine log groups and a master password that RDS creates and rotates. No password input.
+- `blocks/elasticache-redis`: new block. Redis replication group without cluster mode, encrypted in transit and at rest,
+  with its subnet group. No password: access depends on the security groups.
+- `blocks/eventbridge-rule`: optional `event_pattern_json` (pattern as JSON text, for nested patterns), `target_role_arn`,
+  `ecs_target` (Fargate task, needs the role) and `input_transformer`. `event_pattern` is now optional: pass exactly one of
+  the two pattern forms.
+
+### Fixed
+
+- `blocks/eventbridge-rule`: on the `default` bus the output `rule_arn` no longer has a bus segment, so it is the real ARN
+  of the rule. Policies built from that output change in the next plan. On custom buses it is the same as before.
+
+Before using the new blocks:
+
+- `blocks/secretsmanager-secret`: changing `secret_value_version` overwrites the live value, also after rotations. With
+  `rotation`, set it to null right after the first apply; the plan then shows one delete that leaves the live value alone.
+- `blocks/rds-postgres`, `blocks/elasticache-redis`: `kms_key_arn` must be the ARN of the key, never of an alias.
+- `blocks/elasticache-redis`: `engine_version` accepts only `7.1`.
+- `blocks/rds-postgres`, `blocks/s3-bucket`, `blocks/secretsmanager-secret`: apply the delete settings before the destroy
+  that uses them. A refused destroy of a database or a bucket has already removed some settings: apply again after it.
+
 ## [0.2.0] - 2026-12-22
 
 Network blocks. The new inputs of the existing blocks are optional and change nothing for v0.1.0 callers.

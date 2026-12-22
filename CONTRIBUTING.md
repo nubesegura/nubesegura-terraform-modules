@@ -74,6 +74,8 @@ Every block follows these rules:
 7. **Policy scan.** The organization's custom Checkov rules run only in the `infra-scan` workflow. No
    `checkov:skip`, `--skip-check` or local exceptions. If a rule cannot be met, stop and request the exception from
    the rules repository.
+8. **Secrets.** A block that receives a secret value takes it only through an input with `ephemeral = true` and writes it
+   through a write-only argument (`*_wo`), so it is never in the plan or the state. No output returns it.
 
 ### Checklist for a new block pull request
 
@@ -82,6 +84,7 @@ Every block follows these rules:
 - [ ] Tests use `mock_provider` only and cover the secure defaults and every relaxing input.
 - [ ] Names built from the caller's parts; no hard-coded tags (`Name` is the only one, see rule 5), account ids, domains or
       e-mail addresses.
+- [ ] A secret value enters only through an ephemeral input and a write-only argument (rule 8).
 - [ ] README regenerated with terraform-docs.
 - [ ] `bash scripts/ci_local.sh` passes locally.
 - [ ] `CHANGELOG.md` line under `Unreleased` names `blocks/<name>` (a new block is a MINOR change).
