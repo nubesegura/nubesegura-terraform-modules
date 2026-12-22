@@ -9,7 +9,12 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 
 | Block | What it creates |
 |---|---|
+| [alb](blocks/alb/) | Application load balancer with HTTPS, optional token check per rule, access logs and web ACL |
 | [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with throttle alarms |
+| [ecr-repository](blocks/ecr-repository/) | Private repository with immutable tags, scan on push, KMS encryption and image expiry |
+| [ecs-cluster](blocks/ecs-cluster/) | ECS cluster with Container Insights |
+| [ecs-service](blocks/ecs-service/) | Fargate service in private subnets, with rollback of failed deployments |
+| [ecs-task](blocks/ecs-task/) | Fargate task definition with one container, its roles and log group |
 | [elasticache-redis](blocks/elasticache-redis/) | Redis replication group without cluster mode, encrypted in transit and at rest |
 | [event-bus](blocks/event-bus/) | Custom event bus, account-only publishing, archive |
 | [eventbridge-rule](blocks/eventbridge-rule/) | Rule with one target, retries and dead-letter queue |

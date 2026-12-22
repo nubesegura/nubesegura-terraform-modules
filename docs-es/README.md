@@ -9,7 +9,12 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 
 | Bloque | Qué crea |
 |---|---|
+| [alb](../blocks/alb/) | Balanceador de aplicación con HTTPS, validación de token opcional por regla, logs de acceso y web ACL |
 | [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con alarmas de limitación |
+| [ecr-repository](../blocks/ecr-repository/) | Repositorio privado con etiquetas inmutables, escaneo al subir, cifrado con KMS y expiración de imágenes |
+| [ecs-cluster](../blocks/ecs-cluster/) | Clúster de ECS con Container Insights |
+| [ecs-service](../blocks/ecs-service/) | Servicio de Fargate en subredes privadas, con reversión de despliegues fallidos |
+| [ecs-task](../blocks/ecs-task/) | Definición de tarea de Fargate con un contenedor, sus roles y su grupo de logs |
 | [elasticache-redis](../blocks/elasticache-redis/) | Grupo de replicación de Redis sin modo clúster, cifrado en tránsito y en reposo |
 | [event-bus](../blocks/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |
 | [eventbridge-rule](../blocks/eventbridge-rule/) | Regla con un destino, reintentos y cola de mensajes fallidos |

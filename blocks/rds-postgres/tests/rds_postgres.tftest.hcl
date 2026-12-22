@@ -35,7 +35,7 @@ run "safe_defaults_with_required_inputs_only" {
     error_message = "3.1: names by formula"
   }
   assert {
-    condition     = aws_db_parameter_group.this.family == "postgres17" && one(aws_db_parameter_group.this.parameter).name == "rds.force_ssl" && one(aws_db_parameter_group.this.parameter).value == "1"
+    condition     = aws_db_parameter_group.this.family == "postgres17" && one(aws_db_parameter_group.this.parameter).name == "rds.force_ssl" && one(aws_db_parameter_group.this.parameter).value == "1" && one(aws_db_parameter_group.this.parameter).apply_method == "pending-reboot"
     error_message = "3.1: TLS required"
   }
   assert {
