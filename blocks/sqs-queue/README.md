@@ -30,7 +30,8 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 
 ## Inputs that weaken protection
 
-- Every entry of `allow_rules` lets one more rule send messages.
+- Every entry of `allow_rules` lets one more rule send messages. `allow_account_rules = true` and `allow_account_schedules = true` let every rule or schedule of this account and Region send, always with `aws:SourceAccount` and `aws:SourceArn`.
+- A higher `alarm.threshold` delays the alarm until more messages wait.
 - `redrive = null` (the default) keeps failing messages in the queue with no dead-letter queue.
 - `alarm = null` (the default) creates no alarm; a low `retention_seconds` drops unprocessed messages sooner.
 
@@ -69,12 +70,15 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_alarm"></a> [alarm](#input\_alarm) | Alarm on a not-empty queue (used for dead-letter queues); null for none. | `object({ topic_arn = string, description = string })` | `null` | no |
+| <a name="input_alarm"></a> [alarm](#input\_alarm) | Alarm on a not-empty queue (used for dead-letter queues); null for none. By default it fires when the visible messages are greater than 0. | <pre>object({<br/>    topic_arn           = string<br/>    description         = string<br/>    comparison_operator = optional(string, "GreaterThanThreshold")<br/>    threshold           = optional(number, 0)<br/>  })</pre> | `null` | no |
+| <a name="input_allow_account_rules"></a> [allow\_account\_rules](#input\_allow\_account\_rules) | Allow every event rule of this account and Region to send messages (aws:SourceAccount and aws:SourceArn). | `bool` | `false` | no |
+| <a name="input_allow_account_schedules"></a> [allow\_account\_schedules](#input\_allow\_account\_schedules) | Allow every EventBridge Scheduler schedule of this account and Region to send messages (aws:SourceAccount and aws:SourceArn). | `bool` | `false` | no |
 | <a name="input_allow_rules"></a> [allow\_rules](#input\_allow\_rules) | Event rules allowed to send messages to the queue, one policy statement each. | `list(object({ sid = string, rule_arn = string }))` | `[]` | no |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_descriptor"></a> [descriptor](#input\_descriptor) | Kebab-case descriptor that identifies the resource inside the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_kms_key_id"></a> [kms\_key\_id](#input\_kms\_key\_id) | Key id or ARN of the customer managed key that encrypts the queue. | `string` | n/a | yes |
+| <a name="input_policy_id"></a> [policy\_id](#input\_policy\_id) | Id of the queue policy; null writes no Id. | `string` | `null` | no |
 | <a name="input_redrive"></a> [redrive](#input\_redrive) | Redrive to a dead-letter queue; null for none. | `object({ dlq_arn = string, max_receive_count = number })` | `null` | no |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
 | <a name="input_retention_seconds"></a> [retention\_seconds](#input\_retention\_seconds) | Message retention in seconds. | `number` | `345600` | no |

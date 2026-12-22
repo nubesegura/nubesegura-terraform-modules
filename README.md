@@ -15,9 +15,12 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | [kms-key](blocks/kms-key/) | Customer managed key with rotation and alias |
 | [lambda-function](blocks/lambda-function/) | Python function with its role, logs, alias and alarms |
 | [lambda-layer](blocks/lambda-layer/) | Layer version from an S3 object |
+| [nat-scheduler](blocks/nat-scheduler/) | Schedules, role and permissions to turn a NAT gateway on and off |
 | [rest-api](blocks/rest-api/) | Regional REST API with Cognito authorizer and custom domain |
+| [security-group](blocks/security-group/) | Security group with one resource per inbound and outbound rule |
 | [sns-topic](blocks/sns-topic/) | Encrypted topic with TLS-only policy |
 | [sqs-queue](blocks/sqs-queue/) | Encrypted queue with TLS-only policy and optional redrive |
+| [vpc](blocks/vpc/) | VPC with two public and two private subnets, internet gateway, route tables and S3 gateway endpoint |
 
 Each block has its own README with an example and its inputs and outputs, and a runnable configuration in
 `examples/basic/`. Releases are tags `vX.Y.Z`, listed in [CHANGELOG.md](CHANGELOG.md).

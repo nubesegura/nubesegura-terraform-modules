@@ -2,6 +2,10 @@
 
 A Python Lambda function with its own role (permissions boundary and one inline policy), JSON log group, `live` alias, error and throttle alarms and an optional SQS trigger. The package is an object already stored in S3. The permissions boundary policy must already exist in the account.
 
+`create_alias = false` publishes no version and creates no alias: `alias_arn` and `alias_invoke_arn` are null, and the queue mapping and the alarms use the function itself (use `function_arn`). `vpc` and `dead_letter` add the permissions they need to the role: network interface actions, and `sqs:SendMessage` plus the queue key through SQS. `alarms` chooses which alarms exist and their period, threshold, comparison and description; the queue mapping and the alarms keep the same addresses.
+
+**On a function that already exists:** changing `role_name_suffix` replaces the execution role and its inline policy (the role ARN changes, so update the policies that name it), and `create_alias = false` destroys the `live` alias, so whatever invokes the alias ARN stops working.
+
 With `sqs_source`, `statements` must grant `sqs:ReceiveMessage`, `sqs:DeleteMessage` and `sqs:GetQueueAttributes` on the queue, plus `kms:Decrypt` on the queue key.
 
 ## Example
@@ -39,6 +43,8 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 - `statements` adds permissions to the function role; wildcard actions or resources widen it up to the permissions boundary.
 - `environment` values are stored in the function configuration and in state: never put secrets there.
 - `tracing = false` turns active tracing off.
+- Fewer entries in `alarms` (or an empty map) and higher thresholds or periods report failures later or not at all.
+- `trust_source_account = false` (the default) leaves the role trust without `aws:SourceAccount`.
 - A low `log_retention_days` deletes logs sooner.
 
 The log group uses the service-managed encryption key.
@@ -81,9 +87,12 @@ No modules.
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_alarm_topic_arn"></a> [alarm\_topic\_arn](#input\_alarm\_topic\_arn) | ARN of the topic notified by the error and throttle alarms. | `string` | n/a | yes |
+| <a name="input_alarms"></a> [alarms](#input\_alarms) | Alarms to create, keyed errors and/or throttles; an empty map creates none. By default both fire when the sum over 60 seconds is greater than 0. | <pre>map(object({<br/>    period              = optional(number, 60)<br/>    threshold           = optional(number, 0)<br/>    comparison_operator = optional(string, "GreaterThanThreshold")<br/>    description         = optional(string)<br/>  }))</pre> | <pre>{<br/>  "errors": {},<br/>  "throttles": {}<br/>}</pre> | no |
 | <a name="input_architecture"></a> [architecture](#input\_architecture) | Instruction set architecture of the function. | `string` | n/a | yes |
 | <a name="input_artifact"></a> [artifact](#input\_artifact) | S3 object that holds the function package and its SHA-256 (base64). | `object({ bucket = string, key = string, sha256_b64 = string })` | n/a | yes |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
+| <a name="input_create_alias"></a> [create\_alias](#input\_create\_alias) | Publish versions and keep the live alias on the latest one. false creates neither: the alias outputs are null, and the queue mapping and the alarms use the function. | `bool` | `true` | no |
+| <a name="input_dead_letter"></a> [dead\_letter](#input\_dead\_letter) | Queue that receives failed asynchronous invocations, with its customer managed key if it has one; the role may send to it and use the key through SQS. null for none. | `object({ queue_arn = string, kms_key_arn = optional(string) })` | `null` | no |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | Environment variables of the function (names and ids only, no secrets). | `map(string)` | `{}` | no |
 | <a name="input_handler"></a> [handler](#input\_handler) | Handler of the function. | `string` | `"handler.handler"` | no |
@@ -92,20 +101,24 @@ No modules.
 | <a name="input_memory_mb"></a> [memory\_mb](#input\_memory\_mb) | Memory size in MB. | `number` | n/a | yes |
 | <a name="input_permissions_boundary_name"></a> [permissions\_boundary\_name](#input\_permissions\_boundary\_name) | Name of the permissions boundary policy that every role carries. | `string` | n/a | yes |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
+| <a name="input_role_name_suffix"></a> [role\_name\_suffix](#input\_role\_name\_suffix) | Kebab-case naming segment placed before the environment in the role and inline policy names (for example fnc); null for none. | `string` | `null` | no |
 | <a name="input_runtime"></a> [runtime](#input\_runtime) | Lambda runtime of the function. | `string` | n/a | yes |
 | <a name="input_service"></a> [service](#input\_service) | Kebab-case descriptor that identifies the resource inside the workload (naming segment). | `string` | n/a | yes |
-| <a name="input_sqs_source"></a> [sqs\_source](#input\_sqs\_source) | Queue that triggers the alias of the function; null for none. | `object({ queue_arn = string, batch_size = number, maximum_concurrency = number, maximum_batching_window_s = number })` | `null` | no |
+| <a name="input_sqs_source"></a> [sqs\_source](#input\_sqs\_source) | Queue that triggers the alias of the function (the function itself without the alias); null for none. | `object({ queue_arn = string, batch_size = number, maximum_concurrency = number, maximum_batching_window_s = number })` | `null` | no |
 | <a name="input_statements"></a> [statements](#input\_statements) | Statements of the inline policy; the own-log statement and the conditional trace statement are added by the block. | `list(object({ sid = string, actions = list(string), resources = list(string), condition = optional(map(map(list(string))), {}) }))` | `[]` | no |
 | <a name="input_timeout_s"></a> [timeout\_s](#input\_timeout\_s) | Timeout in seconds. | `number` | n/a | yes |
 | <a name="input_tracing"></a> [tracing](#input\_tracing) | Active tracing; false passes the trace header through. | `bool` | n/a | yes |
+| <a name="input_trust_source_account"></a> [trust\_source\_account](#input\_trust\_source\_account) | Add the aws:SourceAccount condition (this account) to the trust policy of the role. | `bool` | `false` | no |
+| <a name="input_vpc"></a> [vpc](#input\_vpc) | Subnets and security groups of a function inside a VPC; the role gets the network interface permissions. null keeps it outside. | `object({ subnet_ids = list(string), security_group_ids = list(string) })` | `null` | no |
 
 ## Outputs
 
 | Name | Description |
 | ---- | ----------- |
-| <a name="output_alias_arn"></a> [alias\_arn](#output\_alias\_arn) | ARN of the live alias. |
-| <a name="output_alias_invoke_arn"></a> [alias\_invoke\_arn](#output\_alias\_invoke\_arn) | Invoke ARN of the live alias. |
+| <a name="output_alias_arn"></a> [alias\_arn](#output\_alias\_arn) | ARN of the live alias; null without it. |
+| <a name="output_alias_invoke_arn"></a> [alias\_invoke\_arn](#output\_alias\_invoke\_arn) | Invoke ARN of the live alias; null without it. |
 | <a name="output_effective_settings"></a> [effective\_settings](#output\_effective\_settings) | Settings the function was configured with (read by the unit tests of the components). |
+| <a name="output_function_arn"></a> [function\_arn](#output\_function\_arn) | Unqualified function ARN. |
 | <a name="output_function_name"></a> [function\_name](#output\_function\_name) | Function name. |
 | <a name="output_log_group_arn"></a> [log\_group\_arn](#output\_log\_group\_arn) | Log group ARN. |
 | <a name="output_role_arn"></a> [role\_arn](#output\_role\_arn) | Execution role ARN. |

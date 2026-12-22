@@ -15,9 +15,12 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación y alias |
 | [lambda-function](../blocks/lambda-function/) | Función de Python con su rol, logs, alias y alarmas |
 | [lambda-layer](../blocks/lambda-layer/) | Versión de capa a partir de un objeto de S3 |
+| [nat-scheduler](../blocks/nat-scheduler/) | Horarios, rol y permisos para encender y apagar un NAT gateway |
 | [rest-api](../blocks/rest-api/) | API REST regional con autorizador de Cognito y dominio propio |
+| [security-group](../blocks/security-group/) | Grupo de seguridad con un recurso por cada regla de entrada y de salida |
 | [sns-topic](../blocks/sns-topic/) | Tema cifrado con política solo TLS |
 | [sqs-queue](../blocks/sqs-queue/) | Cola cifrada con política solo TLS y redirección opcional |
+| [vpc](../blocks/vpc/) | VPC con dos subredes públicas y dos privadas, internet gateway, tablas de rutas y endpoint de S3 |
 
 Cada bloque tiene su propio README (en inglés) con un ejemplo y sus entradas y salidas, y una configuración ejecutable
 en `examples/basic/`. Las versiones son etiquetas `vX.Y.Z`, registradas en [CHANGELOG.md](../CHANGELOG.md).

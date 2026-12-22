@@ -139,7 +139,7 @@ variable "artifact" {
 
 variable "sqs_source" {
   type        = object({ queue_arn = string, batch_size = number, maximum_concurrency = number, maximum_batching_window_s = number })
-  description = "Queue that triggers the alias of the function; null for none."
+  description = "Queue that triggers the alias of the function (the function itself without the alias); null for none."
   default     = null
 
   validation {
@@ -175,5 +175,90 @@ variable "architecture" {
   validation {
     condition     = contains(["arm64", "x86_64"], var.architecture)
     error_message = "architecture must be arm64 or x86_64."
+  }
+}
+
+variable "role_name_suffix" {
+  type        = string
+  description = "Kebab-case naming segment placed before the environment in the role and inline policy names (for example fnc); null for none."
+  default     = null
+
+  validation {
+    condition     = var.role_name_suffix == null ? true : can(regex("^[a-z0-9]{1,16}(-[a-z0-9]{1,16})*$", var.role_name_suffix))
+    error_message = "role_name_suffix must be null or lowercase kebab-case."
+  }
+}
+
+variable "trust_source_account" {
+  type        = bool
+  description = "Add the aws:SourceAccount condition (this account) to the trust policy of the role."
+  default     = false
+}
+
+variable "vpc" {
+  type        = object({ subnet_ids = list(string), security_group_ids = list(string) })
+  description = "Subnets and security groups of a function inside a VPC; the role gets the network interface permissions. null keeps it outside."
+  default     = null
+
+  validation {
+    condition     = var.vpc == null ? true : (length(var.vpc.subnet_ids) > 0 && length(var.vpc.security_group_ids) > 0)
+    error_message = "vpc needs at least one subnet id and one security group id."
+  }
+
+  validation {
+    condition     = var.vpc == null ? true : !contains([for s in var.statements : s.sid], "VpcNetworkInterfaces")
+    error_message = "with vpc, the block writes the VpcNetworkInterfaces statement: statements must not use that sid."
+  }
+}
+
+variable "dead_letter" {
+  type        = object({ queue_arn = string, kms_key_arn = optional(string) })
+  description = "Queue that receives failed asynchronous invocations, with its customer managed key if it has one; the role may send to it and use the key through SQS. null for none."
+  default     = null
+
+  validation {
+    condition     = var.dead_letter == null ? true : can(regex("^arn:aws[a-z-]*:sqs:[a-z0-9-]*:[0-9]{12}:.+$", var.dead_letter.queue_arn))
+    error_message = "dead_letter.queue_arn must be an SQS ARN."
+  }
+
+  validation {
+    condition     = try(var.dead_letter.kms_key_arn, null) == null ? true : can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]*:[0-9]{12}:key/.+$", var.dead_letter.kms_key_arn))
+    error_message = "dead_letter.kms_key_arn must be a KMS key ARN (not an alias)."
+  }
+
+  validation {
+    condition     = var.dead_letter == null ? true : length(setintersection([for s in var.statements : s.sid], ["SendFailedInvocationsToDeadLetterQueue", "UseEnvironmentKeyForQueue"])) == 0
+    error_message = "with dead_letter, the block writes its own statements: statements must not use their sids."
+  }
+}
+
+variable "create_alias" {
+  type        = bool
+  description = "Publish versions and keep the live alias on the latest one. false creates neither: the alias outputs are null, and the queue mapping and the alarms use the function."
+  default     = true
+}
+
+variable "alarms" {
+  type = map(object({
+    period              = optional(number, 60)
+    threshold           = optional(number, 0)
+    comparison_operator = optional(string, "GreaterThanThreshold")
+    description         = optional(string)
+  }))
+  description = "Alarms to create, keyed errors and/or throttles; an empty map creates none. By default both fire when the sum over 60 seconds is greater than 0."
+  default     = { errors = {}, throttles = {} }
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for k in keys(var.alarms) : contains(["errors", "throttles"], k)])
+    error_message = "alarms keys must be errors or throttles."
+  }
+
+  validation {
+    condition = alltrue([for a in values(var.alarms) :
+      (a.period == 10 || a.period == 30 || (a.period >= 60 && a.period % 60 == 0)) &&
+      ((a.comparison_operator == "GreaterThanThreshold" && a.threshold >= 0) || (a.comparison_operator == "GreaterThanOrEqualToThreshold" && a.threshold >= 1))
+    ])
+    error_message = "each alarm needs a period of 10, 30 or a multiple of 60 seconds, and GreaterThanThreshold with a threshold from 0 or GreaterThanOrEqualToThreshold with a threshold from 1."
   }
 }
