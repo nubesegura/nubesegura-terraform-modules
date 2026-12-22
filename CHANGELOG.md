@@ -9,6 +9,40 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+Compute blocks. The only change to an existing block is the fix in `rds-postgres`; no input or output of an existing block
+changes.
+
+### Added
+
+- `blocks/ecr-repository`: new block. Private repository with immutable tags, scan on push, encryption with the caller's
+  KMS key and a lifecycle policy that keeps the newest images. No repository policy.
+- `blocks/ecs-cluster`: new block. ECS cluster with Container Insights, which can be turned off.
+- `blocks/ecs-task`: new block. Fargate task definition with one unprivileged container on a read-only root filesystem, its
+  log group, and execution and task roles with the permissions boundary.
+- `blocks/ecs-service`: new block. Fargate service without a public address, with circuit breaker rollback, optional load
+  balancer registration and a wait for a stable deployment.
+- `blocks/alb`: new block. Application load balancer with a TLS 1.3 listener, HTTPS target groups, rules with an optional
+  token check, access logs, optional redirect from port 80 and web ACL association.
+
+### Fixed
+
+- `blocks/rds-postgres`: the parameter `rds.force_ssl` is set with `apply_method = "pending-reboot"`, as RDS reports it, so
+  the same change is no longer planned on every run.
+
+Before using the new blocks:
+
+- `blocks/ecs-service`: by default the apply waits up to 20 minutes for a stable deployment. If the first creation fails,
+  the service stays in AWS as tainted and the next plan replaces it. `desired_count` is set on every apply.
+- `blocks/alb`: access logs always go to the shared access log bucket of the account, which must exist, under a prefix. An
+  internet-facing load balancer needs a web ACL or `allow_internet_without_web_acl = true`.
+- Some inputs replace resources: names everywhere; `kms_key_arn` (`ecr-repository`, the images are not copied);
+  `cluster_arn` (`ecs-service`, down in between); port, type or VPC of a target group and `internet_facing` (`alb`). A new
+  task definition is always a new revision.
+- `blocks/alb`, `blocks/ecr-repository`: apply the delete settings before the destroy that uses them. A refused destroy has
+  already removed the listeners and rules of a load balancer, or the lifecycle policy of a repository: apply again.
+
 ## [0.3.0] - 2026-12-22
 
 Data blocks. The new inputs of `eventbridge-rule` are optional and change nothing for v0.2.0 callers on a custom bus; on
