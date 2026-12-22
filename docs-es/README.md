@@ -10,13 +10,17 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | Bloque | Qué crea |
 |---|---|
 | [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con alarmas de limitación |
+| [elasticache-redis](../blocks/elasticache-redis/) | Grupo de replicación de Redis sin modo clúster, cifrado en tránsito y en reposo |
 | [event-bus](../blocks/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |
 | [eventbridge-rule](../blocks/eventbridge-rule/) | Regla con un destino, reintentos y cola de mensajes fallidos |
 | [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación y alias |
 | [lambda-function](../blocks/lambda-function/) | Función de Python con su rol, logs, alias y alarmas |
 | [lambda-layer](../blocks/lambda-layer/) | Versión de capa a partir de un objeto de S3 |
 | [nat-scheduler](../blocks/nat-scheduler/) | Horarios, rol y permisos para encender y apagar un NAT gateway |
+| [rds-postgres](../blocks/rds-postgres/) | Instancia PostgreSQL privada y cifrada, TLS obligatorio, contraseña maestra administrada por RDS |
 | [rest-api](../blocks/rest-api/) | API REST regional con autorizador de Cognito y dominio propio |
+| [s3-bucket](../blocks/s3-bucket/) | Bucket privado con versiones, cifrado con KMS y política solo TLS |
+| [secretsmanager-secret](../blocks/secretsmanager-secret/) | Secreto cifrado con política solo TLS, primer valor de solo escritura y rotación opcionales |
 | [security-group](../blocks/security-group/) | Grupo de seguridad con un recurso por cada regla de entrada y de salida |
 | [sns-topic](../blocks/sns-topic/) | Tema cifrado con política solo TLS |
 | [sqs-queue](../blocks/sqs-queue/) | Cola cifrada con política solo TLS y redirección opcional |

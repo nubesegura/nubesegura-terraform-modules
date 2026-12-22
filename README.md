@@ -10,13 +10,17 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | Block | What it creates |
 |---|---|
 | [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with throttle alarms |
+| [elasticache-redis](blocks/elasticache-redis/) | Redis replication group without cluster mode, encrypted in transit and at rest |
 | [event-bus](blocks/event-bus/) | Custom event bus, account-only publishing, archive |
 | [eventbridge-rule](blocks/eventbridge-rule/) | Rule with one target, retries and dead-letter queue |
 | [kms-key](blocks/kms-key/) | Customer managed key with rotation and alias |
 | [lambda-function](blocks/lambda-function/) | Python function with its role, logs, alias and alarms |
 | [lambda-layer](blocks/lambda-layer/) | Layer version from an S3 object |
 | [nat-scheduler](blocks/nat-scheduler/) | Schedules, role and permissions to turn a NAT gateway on and off |
+| [rds-postgres](blocks/rds-postgres/) | Private encrypted PostgreSQL instance, TLS required, master password managed by RDS |
 | [rest-api](blocks/rest-api/) | Regional REST API with Cognito authorizer and custom domain |
+| [s3-bucket](blocks/s3-bucket/) | Private versioned bucket with KMS encryption and TLS-only policy |
+| [secretsmanager-secret](blocks/secretsmanager-secret/) | Encrypted secret with TLS-only policy, optional write-only first value and rotation |
 | [security-group](blocks/security-group/) | Security group with one resource per inbound and outbound rule |
 | [sns-topic](blocks/sns-topic/) | Encrypted topic with TLS-only policy |
 | [sqs-queue](blocks/sqs-queue/) | Encrypted queue with TLS-only policy and optional redrive |
