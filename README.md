@@ -5,10 +5,22 @@ block with its tightly coupled resources, secure defaults and no application log
 
 Spanish version: [docs-es/README.md](docs-es/README.md).
 
-## Status
+## Blocks
 
-No block is published yet and no version tag exists. This repository currently holds the rules, the Terragrunt
-template and the checks that every block must pass. Releases are listed in [CHANGELOG.md](CHANGELOG.md).
+| Block | What it creates |
+|---|---|
+| [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with throttle alarms |
+| [event-bus](blocks/event-bus/) | Custom event bus, account-only publishing, archive |
+| [eventbridge-rule](blocks/eventbridge-rule/) | Rule with one target, retries and dead-letter queue |
+| [kms-key](blocks/kms-key/) | Customer managed key with rotation and alias |
+| [lambda-function](blocks/lambda-function/) | Python function with its role, logs, alias and alarms |
+| [lambda-layer](blocks/lambda-layer/) | Layer version from an S3 object |
+| [rest-api](blocks/rest-api/) | Regional REST API with Cognito authorizer and custom domain |
+| [sns-topic](blocks/sns-topic/) | Encrypted topic with TLS-only policy |
+| [sqs-queue](blocks/sqs-queue/) | Encrypted queue with TLS-only policy and optional redrive |
+
+Each block has its own README with an example and its inputs and outputs, and a runnable configuration in
+`examples/basic/`. Releases are tags `vX.Y.Z`, listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Three-layer model
 

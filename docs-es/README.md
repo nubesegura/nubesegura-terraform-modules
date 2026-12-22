@@ -5,11 +5,22 @@ es una pieza de AWS con sus recursos estrechamente acoplados, valores seguros po
 
 Versión en inglés (la de referencia): [README.md](../README.md).
 
-## Estado
+## Bloques
 
-Todavía no hay bloques publicados ni etiquetas de versión. Por ahora el repositorio contiene las reglas, la plantilla
-de Terragrunt y las verificaciones que todo bloque debe pasar. Las versiones se registran en
-[CHANGELOG.md](../CHANGELOG.md).
+| Bloque | Qué crea |
+|---|---|
+| [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con alarmas de limitación |
+| [event-bus](../blocks/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |
+| [eventbridge-rule](../blocks/eventbridge-rule/) | Regla con un destino, reintentos y cola de mensajes fallidos |
+| [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación y alias |
+| [lambda-function](../blocks/lambda-function/) | Función de Python con su rol, logs, alias y alarmas |
+| [lambda-layer](../blocks/lambda-layer/) | Versión de capa a partir de un objeto de S3 |
+| [rest-api](../blocks/rest-api/) | API REST regional con autorizador de Cognito y dominio propio |
+| [sns-topic](../blocks/sns-topic/) | Tema cifrado con política solo TLS |
+| [sqs-queue](../blocks/sqs-queue/) | Cola cifrada con política solo TLS y redirección opcional |
+
+Cada bloque tiene su propio README (en inglés) con un ejemplo y sus entradas y salidas, y una configuración ejecutable
+en `examples/basic/`. Las versiones son etiquetas `vX.Y.Z`, registradas en [CHANGELOG.md](../CHANGELOG.md).
 
 ## Modelo de tres capas
 
