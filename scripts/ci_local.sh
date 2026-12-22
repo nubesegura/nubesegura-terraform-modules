@@ -90,7 +90,8 @@ HCL
 }
 test_block() { init_block "$1" && terraform -chdir="$1" test -no-color; }
 job_test() { check_tool terraform "$TERRAFORM_VERSION"; each_block test test_block; }
-docs_block() { terraform-docs markdown table --output-file README.md --output-mode inject --output-check "$1"; }
+# --lockfile=false: the lock files that earlier jobs leave must not change the generated tables (CI runs this job clean).
+docs_block() { terraform-docs markdown table --lockfile=false --output-file README.md --output-mode inject --output-check "$1"; }
 job_docs() { check_tool terraform-docs "$TERRAFORM_DOCS_VERSION"; each_block docs docs_block; }
 job_actionlint() {
   check_tool actionlint "$ACTIONLINT_VERSION"

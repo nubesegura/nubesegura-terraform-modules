@@ -3,14 +3,19 @@ output "function_name" {
   value       = aws_lambda_function.this.function_name
 }
 
+output "function_arn" {
+  description = "Unqualified function ARN."
+  value       = aws_lambda_function.this.arn
+}
+
 output "alias_arn" {
-  description = "ARN of the live alias."
-  value       = aws_lambda_alias.live.arn
+  description = "ARN of the live alias; null without it."
+  value       = one(aws_lambda_alias.live[*].arn)
 }
 
 output "alias_invoke_arn" {
-  description = "Invoke ARN of the live alias."
-  value       = aws_lambda_alias.live.invoke_arn
+  description = "Invoke ARN of the live alias; null without it."
+  value       = one(aws_lambda_alias.live[*].invoke_arn)
 }
 
 output "role_arn" {
@@ -53,8 +58,8 @@ output "effective_settings" {
     role_inline_policies = 1
     policy_name          = aws_iam_role_policy.this.name
     policy_document      = jsondecode(aws_iam_role_policy.this.policy)
-    alias_name           = aws_lambda_alias.live.name
-    alias_description    = aws_lambda_alias.live.description
+    alias_name           = one(aws_lambda_alias.live[*].name)
+    alias_description    = one(aws_lambda_alias.live[*].description)
     mapping = var.sqs_source == null ? null : {
       batch_size          = aws_lambda_event_source_mapping.queue[0].batch_size
       batching_window     = aws_lambda_event_source_mapping.queue[0].maximum_batching_window_in_seconds

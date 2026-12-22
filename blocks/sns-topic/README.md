@@ -21,12 +21,12 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 
 ## Inputs that weaken protection
 
-- `publisher_rule_arns` and `allow_cloudwatch_alarms = true` widen who can publish to the topic.
+- `publisher_rule_arns`, `allow_cloudwatch_alarms = true`, `allow_account_rules = true` and `allow_account_alarms = true` widen who can publish to the topic. The last two allow every rule or alarm of this account and Region, always with `aws:SourceAccount` and `aws:SourceArn`.
 - `email_endpoint` sends every message to that address; it is marked sensitive but is stored in state.
 
 The KMS key policy must also allow the publishing services to use the key.
 
-A key created by `kms-key` cannot be used by a topic that receives events directly from EventBridge: AWS does not support the `aws:SourceAccount` condition for that delivery. Use another key, or wait for a later release.
+EventBridge rules can publish to an encrypted topic only if the key policy lets the EventBridge service use the key without `aws:SourceAccount` ([Amazon SNS key management](https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html)). With the `kms-key` block that is `allow_events_without_source_account`, off by default; read what it relaxes before turning it on.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -61,12 +61,15 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_allow_account_alarms"></a> [allow\_account\_alarms](#input\_allow\_account\_alarms) | Allow every alarm of this account and Region to publish (aws:SourceAccount and aws:SourceArn). Replaces allow\_cloudwatch\_alarms: set only one of the two. | `bool` | `false` | no |
+| <a name="input_allow_account_rules"></a> [allow\_account\_rules](#input\_allow\_account\_rules) | Allow every event rule of this account and Region to publish (aws:SourceAccount and aws:SourceArn). | `bool` | `false` | no |
 | <a name="input_allow_cloudwatch_alarms"></a> [allow\_cloudwatch\_alarms](#input\_allow\_cloudwatch\_alarms) | Allow the alarms service of this account to publish. | `bool` | `false` | no |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_descriptor"></a> [descriptor](#input\_descriptor) | Kebab-case descriptor that identifies the resource inside the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_email_endpoint"></a> [email\_endpoint](#input\_email\_endpoint) | E-mail address of the subscription; null creates no subscription. | `string` | `null` | no |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_kms_key_id"></a> [kms\_key\_id](#input\_kms\_key\_id) | Key id or ARN of the customer managed key that encrypts the topic. | `string` | n/a | yes |
+| <a name="input_policy_id"></a> [policy\_id](#input\_policy\_id) | Id of the topic policy; null builds it from the descriptor. | `string` | `null` | no |
 | <a name="input_publisher_rule_arns"></a> [publisher\_rule\_arns](#input\_publisher\_rule\_arns) | ARNs of the event rules allowed to publish to the topic. | `list(string)` | `[]` | no |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
 

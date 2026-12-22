@@ -67,3 +67,59 @@ variable "description" {
     error_message = "description must have 1 to 256 characters."
   }
 }
+
+variable "alias_descriptor" {
+  type        = string
+  description = "Kebab-case naming segment placed before the environment in the alias (and in the Name tag); null for none."
+  default     = null
+
+  validation {
+    condition     = var.alias_descriptor == null ? true : can(regex("^[a-z][a-z0-9]{0,31}(-[a-z0-9]{1,32})*$", var.alias_descriptor))
+    error_message = "alias_descriptor must be null or lowercase kebab-case."
+  }
+}
+
+variable "policy_id" {
+  type        = string
+  description = "Id of the key policy; null keeps MainKeyPolicy."
+  default     = null
+
+  validation {
+    condition     = var.policy_id == null ? true : can(regex("^[A-Za-z0-9-]+$", var.policy_id))
+    error_message = "policy_id must be null or letters, digits and hyphens."
+  }
+}
+
+variable "restrict_to_caller_account" {
+  type        = bool
+  description = "Add the kms:CallerAccount condition (this account) to the usage and grant statements."
+  default     = false
+}
+
+variable "grant_via_services" {
+  type        = list(string)
+  description = "Short names of the services through which grants may be created (kms:ViaService); null uses via_services."
+  default     = null
+
+  validation {
+    condition     = var.grant_via_services == null ? true : (length(var.grant_via_services) > 0 && alltrue([for s in var.grant_via_services : can(regex("^[a-z0-9-]+$", s))]))
+    error_message = "grant_via_services must be null or a non-empty list of short lowercase service names."
+  }
+}
+
+variable "name_tag" {
+  type        = bool
+  description = "Set a Name tag on the key with the alias name without the alias/ prefix."
+  default     = false
+}
+
+variable "allow_events_without_source_account" {
+  type        = bool
+  description = "Relaxes protection: moves events.amazonaws.com (it must be in service_producers) to its own statement WITHOUT the aws:SourceAccount condition, so the key no longer checks which account the EventBridge request comes from. Needed for EventBridge rules to publish to a topic encrypted with this key: AWS does not support aws:SourceAccount, aws:SourceArn or aws:SourceOrgID in the key policy for that delivery (https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html)."
+  default     = false
+
+  validation {
+    condition     = !var.allow_events_without_source_account || anytrue([for s in var.service_producers : startswith(s, "events.")])
+    error_message = "allow_events_without_source_account needs the events service principal in service_producers."
+  }
+}

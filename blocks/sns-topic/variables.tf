@@ -76,3 +76,31 @@ variable "email_endpoint" {
     error_message = "email_endpoint must be null or one real address (reserved example domains are refused)."
   }
 }
+
+variable "policy_id" {
+  type        = string
+  description = "Id of the topic policy; null builds it from the descriptor."
+  default     = null
+
+  validation {
+    condition     = var.policy_id == null ? true : can(regex("^[A-Za-z0-9-]+$", var.policy_id))
+    error_message = "policy_id must be null or letters, digits and hyphens."
+  }
+}
+
+variable "allow_account_rules" {
+  type        = bool
+  description = "Allow every event rule of this account and Region to publish (aws:SourceAccount and aws:SourceArn)."
+  default     = false
+}
+
+variable "allow_account_alarms" {
+  type        = bool
+  description = "Allow every alarm of this account and Region to publish (aws:SourceAccount and aws:SourceArn). Replaces allow_cloudwatch_alarms: set only one of the two."
+  default     = false
+
+  validation {
+    condition     = !(var.allow_account_alarms && var.allow_cloudwatch_alarms)
+    error_message = "allow_account_alarms and allow_cloudwatch_alarms build the same statement: set only one of them."
+  }
+}

@@ -12,7 +12,27 @@ locals {
   alarms_service = "cloudwatch.${data.aws_partition.current.dns_suffix}"
 
   # Policy id in PascalCase from the descriptor, for example internal-errors -> InternalErrorsTopicPolicy.
-  policy_id = "${join("", [for p in split("-", var.descriptor) : "${upper(substr(p, 0, 1))}${substr(p, 1, -1)}"])}TopicPolicy"
+  default_policy_id = "${join("", [for p in split("-", var.descriptor) : "${upper(substr(p, 0, 1))}${substr(p, 1, -1)}"])}TopicPolicy"
+  policy_id         = coalesce(var.policy_id, local.default_policy_id)
+
+  # Sources allowed by pattern are always limited to this account twice: aws:SourceAccount and the ARN prefix.
+  source_arn_prefix = "arn:${data.aws_partition.current.partition}"
+  source_arn_scope  = "${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
+  account_sources = concat(
+    var.allow_account_alarms ? [{ sid = "AllowCloudWatchAlarms", service = local.alarms_service, arn = "${local.source_arn_prefix}:cloudwatch:${local.source_arn_scope}:alarm:*" }] : [],
+    var.allow_account_rules ? [{ sid = "AllowEventBridgeRules", service = local.events_service, arn = "${local.source_arn_prefix}:events:${local.source_arn_scope}:rule/*" }] : [],
+  )
+  account_statements = [for s in local.account_sources : {
+    Sid       = s.sid
+    Effect    = "Allow"
+    Principal = { Service = s.service }
+    Action    = "sns:Publish"
+    Resource  = local.topic_arn
+    Condition = {
+      StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+      ArnLike      = { "aws:SourceArn" = s.arn }
+    }
+  }]
 
   # One rule is written as a string and several as a list, the way the CloudFormation template writes one rule.
   publisher_source = jsondecode(length(var.publisher_rule_arns) == 1 ? jsonencode(var.publisher_rule_arns[0]) : jsonencode(var.publisher_rule_arns))
@@ -47,7 +67,7 @@ locals {
   topic_policy = {
     Version   = "2012-10-17"
     Id        = local.policy_id
-    Statement = concat(local.publisher_statements, local.alarm_statements, local.deny_statements)
+    Statement = concat(local.publisher_statements, local.alarm_statements, local.account_statements, local.deny_statements)
   }
 
   # The address is sensitive, but whether a subscription exists is not.

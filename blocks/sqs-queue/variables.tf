@@ -93,12 +93,58 @@ variable "allow_rules" {
 }
 
 variable "alarm" {
-  type        = object({ topic_arn = string, description = string })
-  description = "Alarm on a not-empty queue (used for dead-letter queues); null for none."
+  type = object({
+    topic_arn           = string
+    description         = string
+    comparison_operator = optional(string, "GreaterThanThreshold")
+    threshold           = optional(number, 0)
+  })
+  description = "Alarm on a not-empty queue (used for dead-letter queues); null for none. By default it fires when the visible messages are greater than 0."
   default     = null
 
   validation {
     condition     = var.alarm == null ? true : (can(regex("^arn:aws[a-z-]*:sns:[a-z0-9-]*:[0-9]{12}:.+$", var.alarm.topic_arn)) && length(var.alarm.description) > 0)
     error_message = "alarm needs an SNS topic ARN and a description."
+  }
+
+  validation {
+    condition = var.alarm == null ? true : (
+      (var.alarm.comparison_operator == "GreaterThanThreshold" && var.alarm.threshold >= 0) ||
+      (var.alarm.comparison_operator == "GreaterThanOrEqualToThreshold" && var.alarm.threshold >= 1)
+    )
+    error_message = "alarm needs GreaterThanThreshold with a threshold from 0, or GreaterThanOrEqualToThreshold with a threshold from 1."
+  }
+}
+
+variable "policy_id" {
+  type        = string
+  description = "Id of the queue policy; null writes no Id."
+  default     = null
+
+  validation {
+    condition     = var.policy_id == null ? true : can(regex("^[A-Za-z0-9-]+$", var.policy_id))
+    error_message = "policy_id must be null or letters, digits and hyphens."
+  }
+}
+
+variable "allow_account_rules" {
+  type        = bool
+  description = "Allow every event rule of this account and Region to send messages (aws:SourceAccount and aws:SourceArn)."
+  default     = false
+
+  validation {
+    condition     = !var.allow_account_rules || !contains([for r in var.allow_rules : r.sid], "AllowEventBridgeRules")
+    error_message = "with allow_account_rules, no allow_rules entry may use the sid AllowEventBridgeRules."
+  }
+}
+
+variable "allow_account_schedules" {
+  type        = bool
+  description = "Allow every EventBridge Scheduler schedule of this account and Region to send messages (aws:SourceAccount and aws:SourceArn)."
+  default     = false
+
+  validation {
+    condition     = !var.allow_account_schedules || !contains([for r in var.allow_rules : r.sid], "AllowSchedulerSchedules")
+    error_message = "with allow_account_schedules, no allow_rules entry may use the sid AllowSchedulerSchedules."
   }
 }

@@ -173,7 +173,7 @@ run "alias_and_mapping" {
   command = plan
 
   assert {
-    condition     = aws_lambda_alias.live.name == "live" && aws_lambda_alias.live.description == null
+    condition     = aws_lambda_alias.live[0].name == "live" && aws_lambda_alias.live[0].description == null
     error_message = "F4: alias live with an empty description"
   }
   assert {

@@ -97,6 +97,9 @@ jobs:
           unzip -oq tflint_linux_amd64.zip tflint -d "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run check
+        env:
+          # Plugin download: anonymous API calls share a low rate limit per runner address
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/ci_local.sh tflint
 
   test:
