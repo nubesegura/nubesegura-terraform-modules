@@ -15,7 +15,10 @@ Trunk-based: `feature/<detail>` -> reviewed pull request -> `main`. Nothing is p
    ```
 
 3. Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) naming the affected block.
-4. Open a pull request to `main`. It needs one approving review and the required check `ci` (the job that gathers all CI jobs). `infra-scan` becomes a required check only after its workflow lands (a later pull request).
+4. Open a pull request to `main`. It needs one approving review and the required check `ci` (the job that gathers all CI
+   jobs). The `infra-scan` workflow also runs the custom policy rules on `blocks/` and `templates/`, on pull requests to
+   `main` and on pushes to `main`. Pull requests from a fork or from Dependabot get no secrets, so it is skipped there
+   and runs on the later push.
 
 Never run `plan`, `apply` or Terragrunt against an AWS account from this repository.
 
@@ -85,7 +88,9 @@ Every block follows these rules:
 
 Repository settings are applied by the owner, never by a pull request or a script:
 
-- Branch protection on `main`: pull request with one approving review, required check `ci` (`infra-scan` is added as required only after its workflow lands, second pull request), no
-  force push, no deletion.
-- The repository secret that the `infra-scan` workflow needs to read the custom rules.
+- Branch protection on `main`: pull request with one approving review, required check `ci` (the `infra-scan` check,
+  `custom-rules-scan`, can be added once its workflow is on `main`), no force push, no deletion.
+  A skipped scan (fork or Dependabot pull request) counts as success for that required check.
+- The repository secret `CHECKOV_RULES_READ_TOKEN`, which the `infra-scan` workflow needs to read the custom rules.
+- Exception reasons for this repository are visible in its public workflow logs: keep sensitive text out of them.
 - Dependabot alerts turned on.
