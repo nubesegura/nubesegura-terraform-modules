@@ -1,6 +1,6 @@
 # sns-topic
 
-An SNS topic encrypted with a customer managed KMS key, with a TLS-only policy, optional publishers (event rules and CloudWatch alarms of the account) and an optional e-mail subscription.
+An SNS topic encrypted with a customer managed KMS key (unless you opt out), with a TLS-only policy, optional publishers (event rules and CloudWatch alarms of the account) and an optional e-mail subscription.
 
 ## Example
 
@@ -21,6 +21,7 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 
 ## Inputs that weaken protection
 
+- `disable_kms_encryption = true` (off by default) creates the topic without a key: messages are not encrypted at rest with KMS. Leave `kms_key_id` unset then. The TLS-only policy stays.
 - `publisher_rule_arns`, `allow_cloudwatch_alarms = true`, `allow_account_rules = true` and `allow_account_alarms = true` widen who can publish to the topic. The last two allow every rule or alarm of this account and Region, always with `aws:SourceAccount` and `aws:SourceArn`.
 - `email_endpoint` sends every message to that address; it is marked sensitive but is stored in state.
 
@@ -66,9 +67,10 @@ No modules.
 | <a name="input_allow_cloudwatch_alarms"></a> [allow\_cloudwatch\_alarms](#input\_allow\_cloudwatch\_alarms) | Allow the alarms service of this account to publish. | `bool` | `false` | no |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_descriptor"></a> [descriptor](#input\_descriptor) | Kebab-case descriptor that identifies the resource inside the workload (naming segment). | `string` | n/a | yes |
+| <a name="input_disable_kms_encryption"></a> [disable\_kms\_encryption](#input\_disable\_kms\_encryption) | Create the topic without a KMS key: messages are not encrypted at rest with KMS. | `bool` | `false` | no |
 | <a name="input_email_endpoint"></a> [email\_endpoint](#input\_email\_endpoint) | E-mail address of the subscription; null creates no subscription. | `string` | `null` | no |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
-| <a name="input_kms_key_id"></a> [kms\_key\_id](#input\_kms\_key\_id) | Key id or ARN of the customer managed key that encrypts the topic. | `string` | n/a | yes |
+| <a name="input_kms_key_id"></a> [kms\_key\_id](#input\_kms\_key\_id) | Key id or ARN of the customer managed key that encrypts the topic. Required unless disable\_kms\_encryption is true. | `string` | `null` | no |
 | <a name="input_policy_id"></a> [policy\_id](#input\_policy\_id) | Id of the topic policy; null builds it from the descriptor. | `string` | `null` | no |
 | <a name="input_publisher_rule_arns"></a> [publisher\_rule\_arns](#input\_publisher\_rule\_arns) | ARNs of the event rules allowed to publish to the topic. | `list(string)` | `[]` | no |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |

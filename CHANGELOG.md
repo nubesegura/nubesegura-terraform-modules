@@ -9,6 +9,20 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/websocket-api`: new block. WebSocket API with a Lambda authorizer on `$connect`, explicit deployments,
+  encrypted log groups, an optional custom domain and `disable_execute_api_endpoint`. Removing a route needs two applies (`redeploy_token`).
+- `blocks/appsync-events`: new block. Events API with channel namespaces, Cognito and IAM only.
+- `blocks/appsync-graphql`: new block. GraphQL API with Cognito, Lambda and DynamoDB data sources and unit resolvers.
+- `blocks/acm-certificate`: new block. One DNS validated certificate, with or without the wait for its issuance.
+- `blocks/sns-topic`: optional `disable_kms_encryption` (default `false`); `kms_key_id` is required only while it is
+  `false`.
+
 ## [0.7.0] - 2026-12-23
 
 No existing name, address or resource changes for callers that pass no new input.

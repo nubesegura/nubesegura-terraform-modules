@@ -9,7 +9,10 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 
 | Block | What it creates |
 |---|---|
+| [acm-certificate](blocks/acm-certificate/) | Public certificate for one host name, validated by DNS; it creates no DNS record |
 | [alb](blocks/alb/) | Application load balancer with HTTPS, optional token check per rule, access logs and web ACL |
+| [appsync-events](blocks/appsync-events/) | AppSync Events API with channel namespaces, Cognito and IAM only, encrypted logs |
+| [appsync-graphql](blocks/appsync-graphql/) | AppSync GraphQL API with Cognito, data sources, resolvers and encrypted logs |
 | [cloudwatch-alarm](blocks/cloudwatch-alarm/) | A set of CloudWatch alarms on plain metrics or metric math that notify SNS topics |
 | [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with optional sort key, stream and expiry, and throttle alarms (on by default) |
 | [ec2-autoscaling](blocks/ec2-autoscaling/) | Launch template and Auto Scaling group with lifecycle hooks and target tracking; it replaces no server by itself |
@@ -29,9 +32,10 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | [s3-bucket](blocks/s3-bucket/) | Private versioned bucket with KMS encryption and TLS-only policy |
 | [secretsmanager-secret](blocks/secretsmanager-secret/) | Encrypted secret with TLS-only policy, optional write-only first value and rotation |
 | [security-group](blocks/security-group/) | Security group with one resource per inbound and outbound rule |
-| [sns-topic](blocks/sns-topic/) | Encrypted topic with TLS-only policy |
+| [sns-topic](blocks/sns-topic/) | Topic with TLS-only policy, encrypted with a customer key unless you opt out |
 | [sqs-queue](blocks/sqs-queue/) | Encrypted queue with TLS-only policy and optional redrive |
 | [vpc](blocks/vpc/) | VPC with two public and two private subnets, internet gateway, route tables and S3 gateway endpoint |
+| [websocket-api](blocks/websocket-api/) | WebSocket API with Lambda authorizer, explicit deployments, throttling, encrypted logs and optional domain |
 
 Each block has its own README with an example and its inputs and outputs, and a runnable configuration in
 `examples/basic/`. Releases are tags `vX.Y.Z`, listed in [CHANGELOG.md](CHANGELOG.md).

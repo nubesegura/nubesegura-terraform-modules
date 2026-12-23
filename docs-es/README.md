@@ -9,7 +9,10 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 
 | Bloque | Qué crea |
 |---|---|
+| [acm-certificate](../blocks/acm-certificate/) | Certificado público para un nombre de host, validado por DNS; no crea registros DNS |
 | [alb](../blocks/alb/) | Balanceador de aplicación con HTTPS, validación de token opcional por regla, logs de acceso y web ACL |
+| [appsync-events](../blocks/appsync-events/) | API de eventos de AppSync con espacios de canales, solo Cognito e IAM, logs cifrados |
+| [appsync-graphql](../blocks/appsync-graphql/) | API GraphQL de AppSync con Cognito, fuentes de datos, resolvers y logs cifrados |
 | [cloudwatch-alarm](../blocks/cloudwatch-alarm/) | Conjunto de alarmas de CloudWatch sobre métricas simples o expresiones de métricas que avisan a temas SNS |
 | [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con clave de ordenación, stream y expiración opcionales, y alarmas de limitación (activas por defecto) |
 | [ec2-autoscaling](../blocks/ec2-autoscaling/) | Plantilla de lanzamiento y grupo de Auto Scaling con hooks de ciclo de vida y escalado por objetivo; por sí solo no reemplaza ningún servidor |
@@ -29,9 +32,10 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [s3-bucket](../blocks/s3-bucket/) | Bucket privado con versiones, cifrado con KMS y política solo TLS |
 | [secretsmanager-secret](../blocks/secretsmanager-secret/) | Secreto cifrado con política solo TLS, primer valor de solo escritura y rotación opcionales |
 | [security-group](../blocks/security-group/) | Grupo de seguridad con un recurso por cada regla de entrada y de salida |
-| [sns-topic](../blocks/sns-topic/) | Tema cifrado con política solo TLS |
+| [sns-topic](../blocks/sns-topic/) | Tema con política solo TLS, cifrado con llave del cliente salvo que se renuncie a ella |
 | [sqs-queue](../blocks/sqs-queue/) | Cola cifrada con política solo TLS y redirección opcional |
 | [vpc](../blocks/vpc/) | VPC con dos subredes públicas y dos privadas, internet gateway, tablas de rutas y endpoint de S3 |
+| [websocket-api](../blocks/websocket-api/) | API WebSocket con autorizador Lambda, despliegues explícitos, límites, logs cifrados y dominio opcional |
 
 Cada bloque tiene su propio README (en inglés) con un ejemplo y sus entradas y salidas, y una configuración ejecutable
 en `examples/basic/`. Las versiones son etiquetas `vX.Y.Z`, registradas en [CHANGELOG.md](../CHANGELOG.md).
