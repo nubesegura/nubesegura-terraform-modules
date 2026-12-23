@@ -40,12 +40,20 @@ variable "descriptor" {
 
 variable "kms_key_id" {
   type        = string
-  description = "Key id or ARN of the customer managed key that encrypts the topic."
+  description = "Key id or ARN of the customer managed key that encrypts the topic. Required unless disable_kms_encryption is true."
+  default     = null
 
   validation {
-    condition     = length(var.kms_key_id) > 0
-    error_message = "kms_key_id must not be empty."
+    condition     = var.disable_kms_encryption ? var.kms_key_id == null : try(length(var.kms_key_id) > 0, false)
+    error_message = "kms_key_id is required and not empty, or must be null when disable_kms_encryption is true."
   }
+}
+
+variable "disable_kms_encryption" {
+  type        = bool
+  description = "Create the topic without a KMS key: messages are not encrypted at rest with KMS."
+  default     = false
+  nullable    = false
 }
 
 variable "publisher_rule_arns" {
