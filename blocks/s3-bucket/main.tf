@@ -3,7 +3,8 @@ data "aws_partition" "current" {}
 data "aws_caller_identity" "current" {}
 
 locals {
-  bucket_name = "bckt-${var.region_code}-${var.context}-${var.descriptor}-${data.aws_caller_identity.current.account_id}-${var.env_type}"
+  built_name  = "bckt-${var.region_code}-${var.context}-${var.descriptor}-${data.aws_caller_identity.current.account_id}-${var.env_type}"
+  bucket_name = var.bucket_name == null ? local.built_name : var.bucket_name
   # Built from the name of the resource so that dependents wait for the bucket and the policy is known at plan.
   bucket_arn = "arn:${data.aws_partition.current.partition}:s3:::${aws_s3_bucket.this.bucket}"
   objects    = [local.bucket_arn, "${local.bucket_arn}/*"]
@@ -71,7 +72,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
     bucket_key_enabled = true
 
     apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
+      sse_algorithm     = var.use_service_managed_key ? "AES256" : "aws:kms"
       kms_master_key_id = var.kms_key_arn
     }
   }

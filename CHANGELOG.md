@@ -9,6 +9,19 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/cognito-user-pool`: new block. User pool with deletion protection on by default and public app clients; no
+  client secret anywhere.
+- `blocks/cloudfront-distribution`: new block. Distribution with origin access control, security headers, and optional
+  access logs and geographic restriction (both off by default).
+- `blocks/s3-bucket`: optional `use_service_managed_key` and `bucket_name`; `kms_key_arn` is required only while the
+  first is `false`. New outputs `bucket_regional_domain_name` and `effective_settings`.
+
 ## [0.8.0] - 2026-12-23
 
 No existing name, address or resource changes for callers that pass no new input.
