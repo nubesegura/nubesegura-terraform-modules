@@ -28,6 +28,16 @@ output "log_group_arn" {
   value       = aws_cloudwatch_log_group.this.arn
 }
 
+output "invoke_arn" {
+  description = "Invoke ARN of the unqualified function."
+  value       = aws_lambda_function.this.invoke_arn
+}
+
+output "stream_mapping_id" {
+  description = "Id of the stream event source mapping; null without stream_source."
+  value       = one(aws_lambda_event_source_mapping.stream[*].uuid)
+}
+
 output "effective_settings" {
   description = "Settings the function was configured with (read by the unit tests of the components)."
   value = {

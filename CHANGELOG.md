@@ -9,6 +9,24 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/kms-key`: optional `usage_principal_arn_patterns`, `grant_principal_arn_patterns`, `log_group_arn_patterns`,
+  `deny_direct_grants`, `deny_grants_by_other_principals` and `account_statements`.
+  `usage_principal_arn_patterns` needs `deny_direct_grants`; `grant_principal_arn_patterns` alone does not stop key
+  administrators from creating grants.
+- `blocks/dynamodb-table`: optional `range_key`, `stream_view_type` and `ttl_attribute`, and the output `stream_arn`.
+- `blocks/lambda-function`: optional `description`, `log_group_kms_key_arn` and `stream_source`, and the outputs
+  `invoke_arn` and `stream_mapping_id`.
+- `blocks/lambda-layer`: optional `skip_destroy` (default `true`, the value it had).
+
+Before using the new inputs on resources that already exist: setting `range_key` (`dynamodb-table`) replaces the table and
+its data is lost.
+
 ## [0.6.0] - 2026-12-23
 
 No existing block changes: a caller that moves from v0.5.0 sees no difference.

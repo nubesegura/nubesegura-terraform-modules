@@ -23,6 +23,53 @@ locals {
   ]
   producer_actions = ["kms:Decrypt", "kms:GenerateDataKey*"]
 
+  # Optional parts of the policy; all of them are empty while their inputs are unset.
+  usage_principals = { for operator, patterns in { ArnLike = var.usage_principal_arn_patterns } : operator => { "aws:PrincipalArn" = patterns } if patterns != null }
+  grant_principals = { for operator, patterns in { ArnLike = var.grant_principal_arn_patterns } : operator => { "aws:PrincipalArn" = patterns } if patterns != null }
+
+  log_statements = [for patterns in [var.log_group_arn_patterns] : {
+    Sid       = "CloudWatchLogsService"
+    Effect    = "Allow"
+    Principal = { Service = "logs.${data.aws_region.current.region}.${data.aws_partition.current.dns_suffix}" }
+    Action    = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+    Resource  = "*"
+    Condition = { ArnLike = { "kms:EncryptionContext:aws:logs:arn" = patterns } }
+  } if length(patterns) > 0]
+
+  account_statements = [for s in var.account_statements : {
+    Sid       = s.sid
+    Effect    = "Allow"
+    Principal = { AWS = local.account_root }
+    Action    = s.actions
+    Resource  = "*"
+    Condition = s.condition
+  }]
+
+  # Two statements, because the conditions of one statement must all match.
+  deny_grant_conditions = {
+    DenyDirectGrants             = { BoolIfExists = { "kms:GrantIsForAWSResource" = "false" } }
+    DenyGrantsOutsideViaServices = { StringNotEqualsIfExists = { "kms:ViaService" = local.grant_via_services } }
+  }
+  deny_statements = [for sid, condition in local.deny_grant_conditions : {
+    Sid       = sid
+    Effect    = "Deny"
+    Principal = "*"
+    Action    = "kms:CreateGrant"
+    Resource  = "*"
+    Condition = condition
+  } if var.deny_direct_grants]
+
+  # Needed to really limit grants: kms:Create* of the administration statement includes CreateGrant. Only CreateGrant
+  # is denied, so the account keeps managing the key.
+  other_principal_statements = [for patterns in [var.grant_principal_arn_patterns] : {
+    Sid       = "DenyGrantsByOtherPrincipals"
+    Effect    = "Deny"
+    Principal = "*"
+    Action    = "kms:CreateGrant"
+    Resource  = "*"
+    Condition = { ArnNotLike = { "aws:PrincipalArn" = patterns } }
+  } if var.deny_grants_by_other_principals]
+
   # IAM refuses a statement without principals: the conditioned statement goes away only when the option emptied it.
   producer_statements = var.allow_events_without_source_account && length(local.conditioned_producers) == 0 ? [] : [{
     Sid       = "AwsServiceProducers"
@@ -41,7 +88,8 @@ locals {
   }] : []
 
   # Statements, in this order: administration, usage through the services of the workload, grants only for AWS
-  # resources, the service producers of this account and, only when asked for, EventBridge without a source condition.
+  # resources, the service producers of this account and, only when asked for, EventBridge without a source condition,
+  # the CloudWatch Logs service, the account statements of the caller and the grant denials.
   key_policy = {
     Version = "2012-10-17"
     Id      = coalesce(var.policy_id, "MainKeyPolicy")
@@ -82,7 +130,7 @@ locals {
           "kms:DescribeKey",
         ]
         Resource  = "*"
-        Condition = { StringEquals = merge({ "kms:ViaService" = local.via_services }, local.caller_account) }
+        Condition = merge({ StringEquals = merge({ "kms:ViaService" = local.via_services }, local.caller_account) }, local.usage_principals)
       },
       {
         Sid       = "KeyGrantsForAwsResources"
@@ -90,12 +138,12 @@ locals {
         Principal = { AWS = local.account_root }
         Action    = "kms:CreateGrant"
         Resource  = "*"
-        Condition = {
+        Condition = merge({
           StringEquals = merge({ "kms:ViaService" = local.grant_via_services }, local.caller_account)
           Bool         = { "kms:GrantIsForAWSResource" = "true" }
-        }
+        }, local.grant_principals)
       },
-    ], local.producer_statements, local.events_statements)
+    ], local.producer_statements, local.events_statements, local.log_statements, local.account_statements, local.deny_statements, local.other_principal_statements)
   }
 }
 

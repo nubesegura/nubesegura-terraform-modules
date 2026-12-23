@@ -1,6 +1,6 @@
 # lambda-layer
 
-A Lambda layer version published from an object already stored in S3. Old versions are kept when the layer changes and when it is destroyed.
+A Lambda layer version published from an object already stored in S3. Old versions are kept when the layer changes and when it is destroyed, unless `skip_destroy = false`.
 
 ## Example
 
@@ -29,7 +29,9 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 
 ## Inputs that weaken protection
 
-None.
+`skip_destroy = false` deletes the previous version, so there is nothing to go back to.
+
+Changing `skip_destroy` on an existing layer can publish a new version.
 
 Kept versions are not tracked by Terraform after a change or destroy; delete them yourself when they are no longer used.
 
@@ -69,6 +71,7 @@ No modules.
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
 | <a name="input_runtimes"></a> [runtimes](#input\_runtimes) | Compatible runtimes. | `list(string)` | n/a | yes |
+| <a name="input_skip_destroy"></a> [skip\_destroy](#input\_skip\_destroy) | Keep old layer versions when the layer changes or is destroyed. false deletes them. | `bool` | `true` | no |
 
 ## Outputs
 

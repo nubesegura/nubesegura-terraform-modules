@@ -262,3 +262,60 @@ variable "alarms" {
     error_message = "each alarm needs a period of 10, 30 or a multiple of 60 seconds, and GreaterThanThreshold with a threshold from 0 or GreaterThanOrEqualToThreshold with a threshold from 1."
   }
 }
+
+variable "description" {
+  type        = string
+  description = "Description of the function; null for none."
+  default     = null
+
+  validation {
+    condition     = var.description == null ? true : length(var.description) <= 256
+    error_message = "description must have at most 256 characters."
+  }
+}
+
+variable "log_group_kms_key_arn" {
+  type        = string
+  description = "ARN of a customer managed key for the log group; its key policy must allow the CloudWatch Logs service for this group. null keeps the service-managed key."
+  default     = null
+
+  validation {
+    condition     = var.log_group_kms_key_arn == null ? true : can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]*:[0-9]{12}:key/.+$", var.log_group_kms_key_arn))
+    error_message = "log_group_kms_key_arn must be a KMS key ARN (not an alias)."
+  }
+}
+
+variable "stream_source" {
+  type = object({
+    stream_arn                = string
+    batch_size                = number
+    maximum_retry_attempts    = number
+    starting_position         = optional(string, "LATEST")
+    maximum_batching_window_s = optional(number, 0)
+    bisect_on_error           = optional(bool, true)
+    filter_patterns           = optional(list(string), [])
+    failure_queue_arn         = optional(string)
+  })
+  description = "Table or data stream that triggers the alias of the function (the function itself without the alias), with partial batch failures reported; statements must grant the stream, failure queue and key permissions. null for none."
+  default     = null
+
+  validation {
+    condition     = var.stream_source == null ? true : can(regex("^arn:aws[a-z-]*:(dynamodb:[a-z0-9-]*:[0-9]{12}:table/[^/]+/stream/|kinesis:[a-z0-9-]*:[0-9]{12}:stream/).+$", var.stream_source.stream_arn))
+    error_message = "stream_source.stream_arn must be a DynamoDB or Kinesis stream ARN."
+  }
+
+  validation {
+    condition     = var.stream_source == null ? true : (var.stream_source.batch_size >= 1 && var.stream_source.batch_size <= 10000 && var.stream_source.maximum_retry_attempts >= -1 && var.stream_source.maximum_retry_attempts <= 10000 && var.stream_source.maximum_batching_window_s >= 0 && var.stream_source.maximum_batching_window_s <= 300 && contains(["LATEST", "TRIM_HORIZON"], var.stream_source.starting_position))
+    error_message = "stream_source needs batch_size 1-10000, maximum_retry_attempts -1 to 10000, a batching window of 0-300 seconds and LATEST or TRIM_HORIZON."
+  }
+
+  validation {
+    condition     = var.stream_source == null ? true : (length(var.stream_source.filter_patterns) <= 10 && alltrue([for p in var.stream_source.filter_patterns : can(jsondecode(p))]))
+    error_message = "stream_source.filter_patterns must hold at most 10 JSON patterns."
+  }
+
+  validation {
+    condition     = var.stream_source == null ? true : (var.stream_source.failure_queue_arn == null ? true : can(regex("^arn:aws[a-z-]*:sqs:[a-z0-9-]*:[0-9]{12}:.+$", var.stream_source.failure_queue_arn)))
+    error_message = "stream_source.failure_queue_arn must be null or an SQS ARN."
+  }
+}

@@ -11,7 +11,7 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 |---|---|
 | [alb](blocks/alb/) | Application load balancer with HTTPS, optional token check per rule, access logs and web ACL |
 | [cloudwatch-alarm](blocks/cloudwatch-alarm/) | A set of CloudWatch alarms on plain metrics or metric math that notify SNS topics |
-| [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with optional throttle alarms (on by default) |
+| [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with optional sort key, stream and expiry, and throttle alarms (on by default) |
 | [ec2-autoscaling](blocks/ec2-autoscaling/) | Launch template and Auto Scaling group with lifecycle hooks and target tracking; it replaces no server by itself |
 | [ecr-repository](blocks/ecr-repository/) | Private repository with immutable tags, scan on push, KMS encryption and image expiry |
 | [ecs-cluster](blocks/ecs-cluster/) | ECS cluster with Container Insights |
@@ -20,8 +20,8 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | [elasticache-redis](blocks/elasticache-redis/) | Redis replication group without cluster mode, encrypted in transit and at rest |
 | [event-bus](blocks/event-bus/) | Custom event bus, account-only publishing, archive |
 | [eventbridge-rule](blocks/eventbridge-rule/) | Rule with one target, retries and dead-letter queue |
-| [kms-key](blocks/kms-key/) | Customer managed key with rotation and alias |
-| [lambda-function](blocks/lambda-function/) | Python function with its role, logs, alias and alarms |
+| [kms-key](blocks/kms-key/) | Customer managed key with rotation, alias and optional extra policy statements |
+| [lambda-function](blocks/lambda-function/) | Python function with its role, logs, alias, alarms and optional queue or stream trigger |
 | [lambda-layer](blocks/lambda-layer/) | Layer version from an S3 object |
 | [nat-scheduler](blocks/nat-scheduler/) | Schedules, role and permissions to turn a NAT gateway on and off |
 | [rds-postgres](blocks/rds-postgres/) | Private encrypted PostgreSQL instance, TLS required, master password managed by RDS |

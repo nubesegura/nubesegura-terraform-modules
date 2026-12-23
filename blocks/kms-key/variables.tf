@@ -123,3 +123,99 @@ variable "allow_events_without_source_account" {
     error_message = "allow_events_without_source_account needs the events service principal in service_producers."
   }
 }
+
+variable "usage_principal_arn_patterns" {
+  type        = list(string)
+  description = "IAM ARN patterns (aws:PrincipalArn) of the principals of this account that the usage statement allows through via_services; needs deny_direct_grants. Key administrators can still change the policy. null sets no principal condition."
+  default     = null
+
+  validation {
+    condition     = var.usage_principal_arn_patterns == null ? true : (length(var.usage_principal_arn_patterns) > 0 && alltrue([for p in var.usage_principal_arn_patterns : can(regex("^arn:aws[a-z-]*:(iam|sts)::[0-9]{12}:.+$", p))]))
+    error_message = "usage_principal_arn_patterns must be null or a non-empty list of IAM ARN patterns with an account id."
+  }
+
+  validation {
+    condition     = var.usage_principal_arn_patterns == null ? true : var.deny_direct_grants
+    error_message = "usage_principal_arn_patterns needs deny_direct_grants = true: otherwise a key administrator can grant itself the use of the key."
+  }
+}
+
+variable "grant_principal_arn_patterns" {
+  type        = list(string)
+  description = "IAM ARN patterns (aws:PrincipalArn) of the principals of this account that the grant statement allows. Alone it does not stop key administrators from creating grants (kms:Create* includes CreateGrant); see deny_grants_by_other_principals. null sets no principal condition."
+  default     = null
+
+  validation {
+    condition     = var.grant_principal_arn_patterns == null ? true : (length(var.grant_principal_arn_patterns) > 0 && alltrue([for p in var.grant_principal_arn_patterns : can(regex("^arn:aws[a-z-]*:(iam|sts)::[0-9]{12}:.+$", p))]))
+    error_message = "grant_principal_arn_patterns must be null or a non-empty list of IAM ARN patterns with an account id."
+  }
+}
+
+variable "log_group_arn_patterns" {
+  type        = list(string)
+  description = "Log group ARN patterns that the CloudWatch Logs service of the Region may encrypt with the key; each entry widens who can use it. Empty adds no statement."
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for p in var.log_group_arn_patterns : can(regex("^arn:aws[a-z-]*:logs:[a-z0-9-]+:[0-9]{12}:log-group:.+$", p))])
+    error_message = "log_group_arn_patterns must hold log group ARN patterns with a Region and an account id."
+  }
+}
+
+variable "deny_direct_grants" {
+  type        = bool
+  description = "Deny grants that are not made for an AWS resource and grants made outside grant_via_services (via_services when null)."
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = var.deny_direct_grants ? length(var.grant_via_services == null ? var.via_services : var.grant_via_services) > 0 : true
+    error_message = "deny_direct_grants needs at least one service in grant_via_services or via_services."
+  }
+}
+
+variable "account_statements" {
+  type        = list(object({ sid = string, actions = list(string), condition = map(map(list(string))) }))
+  description = "Extra allow statements for principals of this account, always with a condition and limited to data use actions. Each one widens who can use the key."
+  default     = []
+  nullable    = false
+
+  validation {
+    condition = alltrue([for s in var.account_statements : length(s.actions) > 0 && alltrue([
+      for a in s.actions : contains(["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey"], a)
+    ])])
+    error_message = "each account statement needs actions, each exactly one of kms:Encrypt, kms:Decrypt, kms:ReEncrypt*, kms:GenerateDataKey* or kms:DescribeKey."
+  }
+
+  validation {
+    condition = alltrue([for s in var.account_statements : try(length(s.condition) > 0 && alltrue([
+      for pairs in values(s.condition) : length(pairs) > 0 && alltrue([for values_of_key in values(pairs) : length(values_of_key) > 0])
+    ]), false)])
+    error_message = "each account statement needs a condition with at least one key and value per operator."
+  }
+
+  validation {
+    condition = (
+      length(distinct([for s in var.account_statements : s.sid])) == length(var.account_statements) &&
+      alltrue([for s in var.account_statements : can(regex("^[A-Za-z0-9]+$", s.sid)) && !contains([
+        "KeyAdministration", "KeyUsageByAccountPrincipals", "KeyGrantsForAwsResources", "AwsServiceProducers",
+        "EventBridgeToEncryptedTopics", "CloudWatchLogsService", "DenyDirectGrants", "DenyGrantsOutsideViaServices",
+        "DenyGrantsByOtherPrincipals",
+      ], s.sid)])
+    )
+    error_message = "each account statement needs a unique alphanumeric sid that the block does not use."
+  }
+}
+
+variable "deny_grants_by_other_principals" {
+  type        = bool
+  description = "Deny kms:CreateGrant to every principal that does not match grant_principal_arn_patterns, key administrators included. The patterns must cover every role, service-linked ones too, that creates resources encrypted with the key. With false, key administrators can still create grants."
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = var.deny_grants_by_other_principals ? var.grant_principal_arn_patterns != null : true
+    error_message = "deny_grants_by_other_principals needs grant_principal_arn_patterns."
+  }
+}

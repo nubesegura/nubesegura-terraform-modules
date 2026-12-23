@@ -24,6 +24,10 @@ module "dynamodb_table" {
 
 Names are built from `context`, `region_code`, `env_type` and the descriptor where the block has one. Tags come from your provider `default_tags`. A runnable configuration is in [examples/basic](examples/basic/).
 
+## Sort key, stream and expiry
+
+`range_key`, `stream_view_type` and `ttl_attribute` are unset by default. `stream_arn` is null without a stream. On an existing table, adding or changing `range_key` replaces the table and its data is lost. Removing `ttl_attribute` later does not turn expiry off; do it in the service.
+
 ## Inputs that weaken protection
 
 - `point_in_time_recovery = false` leaves the table without continuous backups.
@@ -77,8 +81,11 @@ No modules.
 | <a name="input_hash_key"></a> [hash\_key](#input\_hash\_key) | Name of the partition key attribute. | `string` | n/a | yes |
 | <a name="input_kms_key_arn"></a> [kms\_key\_arn](#input\_kms\_key\_arn) | ARN of the customer managed key that encrypts the table. | `string` | n/a | yes |
 | <a name="input_point_in_time_recovery"></a> [point\_in\_time\_recovery](#input\_point\_in\_time\_recovery) | Continuous backups of the table. | `bool` | n/a | yes |
+| <a name="input_range_key"></a> [range\_key](#input\_range\_key) | Name of the sort key attribute, declared in attributes; null for none. | `string` | `null` | no |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
+| <a name="input_stream_view_type"></a> [stream\_view\_type](#input\_stream\_view\_type) | Content of the table stream (KEYS\_ONLY, NEW\_IMAGE, OLD\_IMAGE or NEW\_AND\_OLD\_IMAGES); null for no stream. | `string` | `null` | no |
 | <a name="input_throttle_alarms"></a> [throttle\_alarms](#input\_throttle\_alarms) | Throttle alarms of the table and its indexes. false creates none, so throttled requests raise no alarm from this block. | `bool` | `true` | no |
+| <a name="input_ttl_attribute"></a> [ttl\_attribute](#input\_ttl\_attribute) | Attribute that holds the expiry time of an item; null for no expiry. | `string` | `null` | no |
 
 ## Outputs
 
@@ -86,6 +93,7 @@ No modules.
 | ---- | ----------- |
 | <a name="output_effective_settings"></a> [effective\_settings](#output\_effective\_settings) | Settings the table was configured with (read by the unit tests of the components). |
 | <a name="output_index_arns"></a> [index\_arns](#output\_index\_arns) | Index ARNs by index name. |
+| <a name="output_stream_arn"></a> [stream\_arn](#output\_stream\_arn) | ARN of the table stream; null without one. |
 | <a name="output_table_arn"></a> [table\_arn](#output\_table\_arn) | Table ARN. |
 | <a name="output_table_name"></a> [table\_name](#output\_table\_name) | Table name. |
 <!-- END_TF_DOCS -->
