@@ -22,7 +22,7 @@ locals {
         metric      = "${local.direction_label[direction]}ThrottleEvents"
         description = "${local.direction_label[direction]}ThrottleEvents on ${aws_dynamodb_table.this.name}${scope.suffix}"
         dimensions  = scope.index == null ? { TableName = aws_dynamodb_table.this.name } : { TableName = aws_dynamodb_table.this.name, GlobalSecondaryIndexName = scope.index }
-      }
+      } if var.throttle_alarms
     }
   ]...)
 }

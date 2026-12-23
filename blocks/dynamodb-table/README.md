@@ -1,6 +1,6 @@
 # dynamodb-table
 
-An on-demand DynamoDB table encrypted with a customer managed KMS key, with throttle alarms and optional Contributor Insights.
+An on-demand DynamoDB table encrypted with a customer managed KMS key, with throttle alarms (on by default) and optional Contributor Insights.
 
 ## Example
 
@@ -28,6 +28,7 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 
 - `point_in_time_recovery = false` leaves the table without continuous backups.
 - `deletion_protection = false` lets the table and its data be deleted.
+- `throttle_alarms = false` creates no throttle alarm and needs no `alarm_topic_arn`; watch throttling some other way.
 
 Encryption with the given key is always on.
 
@@ -65,7 +66,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_alarm_topic_arn"></a> [alarm\_topic\_arn](#input\_alarm\_topic\_arn) | ARN of the topic notified by the throttle alarms. | `string` | n/a | yes |
+| <a name="input_alarm_topic_arn"></a> [alarm\_topic\_arn](#input\_alarm\_topic\_arn) | ARN of the topic notified by the throttle alarms. Required while throttle\_alarms is true. | `string` | `null` | no |
 | <a name="input_attributes"></a> [attributes](#input\_attributes) | Attribute definitions: the keys of the table and of its indexes. | `list(object({ name = string, type = string }))` | n/a | yes |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_contributor_insights"></a> [contributor\_insights](#input\_contributor\_insights) | Contributor Insights on the table and its indexes. | `bool` | n/a | yes |
@@ -77,6 +78,7 @@ No modules.
 | <a name="input_kms_key_arn"></a> [kms\_key\_arn](#input\_kms\_key\_arn) | ARN of the customer managed key that encrypts the table. | `string` | n/a | yes |
 | <a name="input_point_in_time_recovery"></a> [point\_in\_time\_recovery](#input\_point\_in\_time\_recovery) | Continuous backups of the table. | `bool` | n/a | yes |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
+| <a name="input_throttle_alarms"></a> [throttle\_alarms](#input\_throttle\_alarms) | Throttle alarms of the table and its indexes. false creates none, so throttled requests raise no alarm from this block. | `bool` | `true` | no |
 
 ## Outputs
 

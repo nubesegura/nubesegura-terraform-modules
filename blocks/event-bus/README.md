@@ -15,7 +15,7 @@ module "event_bus" {
 }
 ```
 
-Names are built from `context`, `region_code`, `env_type` and the descriptor where the block has one. Tags come from your provider `default_tags`. A runnable configuration is in [examples/basic](examples/basic/).
+Names are built from `context`, `region_code`, `env_type` and the descriptor where the block has one (here `descriptor` is optional: `evb-<region>-<context>-<descriptor>-<env>`). Tags come from your provider `default_tags`. A runnable configuration is in [examples/basic](examples/basic/).
 
 ## Inputs that weaken protection
 
@@ -54,8 +54,10 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_archive_description"></a> [archive\_description](#input\_archive\_description) | Optional description of the event archive. | `string` | `null` | no |
 | <a name="input_archive_retention_days"></a> [archive\_retention\_days](#input\_archive\_retention\_days) | Days the event archive keeps events; 0 keeps them without expiry. | `number` | n/a | yes |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
+| <a name="input_descriptor"></a> [descriptor](#input\_descriptor) | Optional kebab-case descriptor added to the bus and archive names; null keeps the names without it. Changing it replaces the bus and the archive. | `string` | `null` | no |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
 

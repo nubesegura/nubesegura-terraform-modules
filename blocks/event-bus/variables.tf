@@ -37,3 +37,30 @@ variable "archive_retention_days" {
     error_message = "archive_retention_days must be a whole number from 0 to 3650."
   }
 }
+
+variable "descriptor" {
+  type        = string
+  description = "Optional kebab-case descriptor added to the bus and archive names; null keeps the names without it. Changing it replaces the bus and the archive."
+  default     = null
+
+  validation {
+    condition     = var.descriptor == null ? true : can(regex("^[a-z][a-z0-9]{0,31}(-[a-z0-9]{1,32})*$", var.descriptor))
+    error_message = "descriptor must be lowercase kebab-case."
+  }
+
+  validation {
+    condition     = var.descriptor == null ? true : length("evba-${var.region_code}-${var.context}-${var.descriptor}-${var.env_type}") <= 48
+    error_message = "The archive name evba-<region_code>-<context>-<descriptor>-<env_type> must have at most 48 characters."
+  }
+}
+
+variable "archive_description" {
+  type        = string
+  description = "Optional description of the event archive."
+  default     = null
+
+  validation {
+    condition     = var.archive_description == null ? true : length(trimspace(var.archive_description)) > 0
+    error_message = "archive_description must not be empty when set."
+  }
+}
