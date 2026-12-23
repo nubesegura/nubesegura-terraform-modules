@@ -30,7 +30,7 @@ locals {
     }
   }]
 
-  # Allow statements first (one per rule, in the order given, then the patterns), then the TLS-only deny on the queue.
+  # Allow statements first (one per rule, in the order given, then the patterns and the buckets), then the TLS-only deny on the queue.
   allow_statements = [for r in var.allow_rules : {
     Sid       = r.sid
     Effect    = "Allow"
@@ -38,6 +38,19 @@ locals {
     Action    = "sqs:SendMessage"
     Resource  = local.queue_arn
     Condition = { ArnEquals = { "aws:SourceArn" = r.rule_arn } }
+  }]
+
+  # S3 notifications: the listed buckets, and only while they belong to this account.
+  bucket_statements = length(var.allow_bucket_arns) == 0 ? [] : [{
+    Sid       = "AllowS3BucketNotifications"
+    Effect    = "Allow"
+    Principal = { Service = "s3.${data.aws_partition.current.dns_suffix}" }
+    Action    = "sqs:SendMessage"
+    Resource  = local.queue_arn
+    Condition = {
+      ArnEquals    = { "aws:SourceArn" = var.allow_bucket_arns }
+      StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+    }
   }]
 
   deny_statements = [{
@@ -53,7 +66,7 @@ locals {
   queue_policy = merge(
     {
       Version   = "2012-10-17"
-      Statement = concat(local.allow_statements, local.account_statements, local.deny_statements)
+      Statement = concat(local.allow_statements, local.account_statements, local.bucket_statements, local.deny_statements)
     },
     var.policy_id == null ? {} : { Id = var.policy_id },
   )
@@ -65,6 +78,7 @@ resource "aws_sqs_queue" "this" {
   name                              = local.queue_name
   visibility_timeout_seconds        = var.visibility_timeout
   message_retention_seconds         = var.retention_seconds
+  receive_wait_time_seconds         = var.receive_wait_seconds
   max_message_size                  = 1048576
   kms_master_key_id                 = var.kms_key_id
   kms_data_key_reuse_period_seconds = 300

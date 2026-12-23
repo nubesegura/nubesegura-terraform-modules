@@ -9,6 +9,17 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/eks-pod-identity`: new block. One role with the baseline boundary, its inline policy and the EKS Pod Identity
+  association; the trust policy is fixed to one account, cluster, namespace and service account.
+- `blocks/sqs-queue`: optional `allow_bucket_arns` (S3 event notifications of buckets of this account) and
+  `receive_wait_seconds` (long polling, default 0). `effective_settings` gains `receive_wait_seconds`.
+
 ## [0.9.0] - 2026-12-23
 
 No existing name, address or resource changes for callers that pass no new input.

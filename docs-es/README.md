@@ -22,6 +22,7 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [ecs-cluster](../blocks/ecs-cluster/) | Clúster de ECS con Container Insights |
 | [ecs-service](../blocks/ecs-service/) | Servicio de Fargate en subredes privadas, con reversión de despliegues fallidos |
 | [ecs-task](../blocks/ecs-task/) | Definición de tarea de Fargate con un contenedor, sus roles y su grupo de logs |
+| [eks-pod-identity](../blocks/eks-pod-identity/) | Rol de IAM de una cuenta de servicio de Kubernetes, con su política en línea y su asociación de EKS Pod Identity |
 | [elasticache-redis](../blocks/elasticache-redis/) | Grupo de replicación de Redis sin modo clúster, cifrado en tránsito y en reposo |
 | [event-bus](../blocks/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |
 | [eventbridge-rule](../blocks/eventbridge-rule/) | Regla con un destino, reintentos y cola de mensajes fallidos |

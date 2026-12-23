@@ -148,3 +148,32 @@ variable "allow_account_schedules" {
     error_message = "with allow_account_schedules, no allow_rules entry may use the sid AllowSchedulerSchedules."
   }
 }
+
+variable "allow_bucket_arns" {
+  type        = list(string)
+  description = "Buckets of this account allowed to send their event notifications to the queue (aws:SourceArn and aws:SourceAccount)."
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for a in var.allow_bucket_arns : can(regex("^arn:aws[a-z-]*:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", a))])
+    error_message = "allow_bucket_arns accepts only S3 bucket ARNs, without wildcards."
+  }
+
+  validation {
+    condition     = length(var.allow_bucket_arns) == 0 || !contains([for r in var.allow_rules : r.sid], "AllowS3BucketNotifications")
+    error_message = "with allow_bucket_arns, no allow_rules entry may use the sid AllowS3BucketNotifications."
+  }
+}
+
+variable "receive_wait_seconds" {
+  type        = number
+  description = "Seconds a receive call waits for a message (long polling); 0 returns at once."
+  default     = 0
+  nullable    = false
+
+  validation {
+    condition     = var.receive_wait_seconds >= 0 && var.receive_wait_seconds <= 20 && floor(var.receive_wait_seconds) == var.receive_wait_seconds
+    error_message = "receive_wait_seconds must be a whole number from 0 to 20."
+  }
+}
