@@ -9,6 +9,16 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+No existing block changes: a caller that moves from v0.5.0 sees no difference.
+
+### Added
+
+- `blocks/ec2-autoscaling`: new block. Launch template and Auto Scaling group with a launch hook, an optional termination
+  hook and target tracking policies. It starts no instance refresh and keeps the group on its template version: the caller
+  replaces the servers.
+
 ## [0.5.0] - 2026-12-23
 
 No existing name, address or resource changes for callers that pass no new input.

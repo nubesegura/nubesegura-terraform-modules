@@ -12,6 +12,7 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | [alb](blocks/alb/) | Application load balancer with HTTPS, optional token check per rule, access logs and web ACL |
 | [cloudwatch-alarm](blocks/cloudwatch-alarm/) | A set of CloudWatch alarms on plain metrics or metric math that notify SNS topics |
 | [dynamodb-table](blocks/dynamodb-table/) | Encrypted on-demand table with optional throttle alarms (on by default) |
+| [ec2-autoscaling](blocks/ec2-autoscaling/) | Launch template and Auto Scaling group with lifecycle hooks and target tracking; it replaces no server by itself |
 | [ecr-repository](blocks/ecr-repository/) | Private repository with immutable tags, scan on push, KMS encryption and image expiry |
 | [ecs-cluster](blocks/ecs-cluster/) | ECS cluster with Container Insights |
 | [ecs-service](blocks/ecs-service/) | Fargate service in private subnets, with rollback of failed deployments |
