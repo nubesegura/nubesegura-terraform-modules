@@ -106,15 +106,18 @@ resource "aws_iam_role_policy" "this" {
   })
 }
 
-# No customer managed key on the log group: the service-managed key is enough for these logs (control CW-07).
+# The service-managed key is enough for these logs (control CW-07); a caller may pass its own key, which must allow
+# the CloudWatch Logs service.
 resource "aws_cloudwatch_log_group" "this" {
   name              = local.log_group_name
   retention_in_days = var.log_retention_days
+  kms_key_id        = var.log_group_kms_key_arn
 }
 
 # The package is a reference to a stored object; source_code_hash is the SHA-256 of that object.
 resource "aws_lambda_function" "this" {
   function_name    = local.function_name
+  description      = var.description
   role             = aws_iam_role.this.arn
   runtime          = var.runtime
   architectures    = [var.architecture]
@@ -187,6 +190,46 @@ resource "aws_lambda_event_source_mapping" "queue" {
   scaling_config {
     maximum_concurrency = var.sqs_source.maximum_concurrency
   }
+}
+
+resource "aws_lambda_event_source_mapping" "stream" {
+  count = var.stream_source == null ? 0 : 1
+
+  event_source_arn                   = var.stream_source.stream_arn
+  function_name                      = var.create_alias ? aws_lambda_alias.live[0].arn : aws_lambda_function.this.arn
+  starting_position                  = var.stream_source.starting_position
+  batch_size                         = var.stream_source.batch_size
+  maximum_batching_window_in_seconds = var.stream_source.maximum_batching_window_s
+  maximum_retry_attempts             = var.stream_source.maximum_retry_attempts
+  bisect_batch_on_function_error     = var.stream_source.bisect_on_error
+  function_response_types            = ["ReportBatchItemFailures"]
+
+  dynamic "filter_criteria" {
+    for_each = length(var.stream_source.filter_patterns) == 0 ? [] : [var.stream_source.filter_patterns]
+
+    content {
+      dynamic "filter" {
+        for_each = filter_criteria.value
+
+        content {
+          pattern = filter.value
+        }
+      }
+    }
+  }
+
+  dynamic "destination_config" {
+    for_each = var.stream_source.failure_queue_arn == null ? [] : [var.stream_source.failure_queue_arn]
+
+    content {
+      on_failure {
+        destination_arn = destination_config.value
+      }
+    }
+  }
+
+  # The mapping is refused until the role already holds the stream permissions.
+  depends_on = [aws_iam_role_policy.this]
 }
 
 resource "aws_cloudwatch_metric_alarm" "this" {

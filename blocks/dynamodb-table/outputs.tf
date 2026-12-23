@@ -13,6 +13,11 @@ output "index_arns" {
   value       = { for g in var.global_secondary_indexes : g.name => "${local.table_arn}/index/${g.name}" }
 }
 
+output "stream_arn" {
+  description = "ARN of the table stream; null without one."
+  value       = var.stream_view_type == null ? null : aws_dynamodb_table.this.stream_arn
+}
+
 output "effective_settings" {
   description = "Settings the table was configured with (read by the unit tests of the components)."
   value = {

@@ -11,7 +11,7 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 |---|---|
 | [alb](../blocks/alb/) | Balanceador de aplicación con HTTPS, validación de token opcional por regla, logs de acceso y web ACL |
 | [cloudwatch-alarm](../blocks/cloudwatch-alarm/) | Conjunto de alarmas de CloudWatch sobre métricas simples o expresiones de métricas que avisan a temas SNS |
-| [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con alarmas de limitación opcionales (activas por defecto) |
+| [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con clave de ordenación, stream y expiración opcionales, y alarmas de limitación (activas por defecto) |
 | [ec2-autoscaling](../blocks/ec2-autoscaling/) | Plantilla de lanzamiento y grupo de Auto Scaling con hooks de ciclo de vida y escalado por objetivo; por sí solo no reemplaza ningún servidor |
 | [ecr-repository](../blocks/ecr-repository/) | Repositorio privado con etiquetas inmutables, escaneo al subir, cifrado con KMS y expiración de imágenes |
 | [ecs-cluster](../blocks/ecs-cluster/) | Clúster de ECS con Container Insights |
@@ -20,8 +20,8 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [elasticache-redis](../blocks/elasticache-redis/) | Grupo de replicación de Redis sin modo clúster, cifrado en tránsito y en reposo |
 | [event-bus](../blocks/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |
 | [eventbridge-rule](../blocks/eventbridge-rule/) | Regla con un destino, reintentos y cola de mensajes fallidos |
-| [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación y alias |
-| [lambda-function](../blocks/lambda-function/) | Función de Python con su rol, logs, alias y alarmas |
+| [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación, alias y sentencias de política opcionales |
+| [lambda-function](../blocks/lambda-function/) | Función de Python con su rol, logs, alias, alarmas y disparador opcional de cola o stream |
 | [lambda-layer](../blocks/lambda-layer/) | Versión de capa a partir de un objeto de S3 |
 | [nat-scheduler](../blocks/nat-scheduler/) | Horarios, rol y permisos para encender y apagar un NAT gateway |
 | [rds-postgres](../blocks/rds-postgres/) | Instancia PostgreSQL privada y cifrada, TLS obligatorio, contraseña maestra administrada por RDS |

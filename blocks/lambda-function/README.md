@@ -8,6 +8,8 @@ A Python Lambda function with its own role (permissions boundary and one inline 
 
 With `sqs_source`, `statements` must grant `sqs:ReceiveMessage`, `sqs:DeleteMessage` and `sqs:GetQueueAttributes` on the queue, plus `kms:Decrypt` on the queue key.
 
+`stream_source` triggers the function from a DynamoDB or Kinesis stream and reports partial batch failures, so the handler must return the failed items. `statements` must grant the stream read actions, `sqs:SendMessage` on `failure_queue_arn` and the key actions of an encrypted stream or queue. Without `failure_queue_arn`, records that exhaust their retries are dropped.
+
 ## Example
 
 ```hcl
@@ -47,7 +49,7 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 - `trust_source_account = false` (the default) leaves the role trust without `aws:SourceAccount`.
 - A low `log_retention_days` deletes logs sooner.
 
-The log group uses the service-managed encryption key.
+The log group uses the service-managed encryption key unless `log_group_kms_key_arn` is set.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -77,6 +79,7 @@ No modules.
 | [aws_iam_role_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_lambda_alias.live](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_alias) | resource |
 | [aws_lambda_event_source_mapping.queue](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_event_source_mapping) | resource |
+| [aws_lambda_event_source_mapping.stream](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_event_source_mapping) | resource |
 | [aws_lambda_function.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lambda_function) | resource |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
 | [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
@@ -93,10 +96,12 @@ No modules.
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_create_alias"></a> [create\_alias](#input\_create\_alias) | Publish versions and keep the live alias on the latest one. false creates neither: the alias outputs are null, and the queue mapping and the alarms use the function. | `bool` | `true` | no |
 | <a name="input_dead_letter"></a> [dead\_letter](#input\_dead\_letter) | Queue that receives failed asynchronous invocations, with its customer managed key if it has one; the role may send to it and use the key through SQS. null for none. | `object({ queue_arn = string, kms_key_arn = optional(string) })` | `null` | no |
+| <a name="input_description"></a> [description](#input\_description) | Description of the function; null for none. | `string` | `null` | no |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | Environment variables of the function (names and ids only, no secrets). | `map(string)` | `{}` | no |
 | <a name="input_handler"></a> [handler](#input\_handler) | Handler of the function. | `string` | `"handler.handler"` | no |
 | <a name="input_layers"></a> [layers](#input\_layers) | Layer version ARNs. | `list(string)` | `[]` | no |
+| <a name="input_log_group_kms_key_arn"></a> [log\_group\_kms\_key\_arn](#input\_log\_group\_kms\_key\_arn) | ARN of a customer managed key for the log group; its key policy must allow the CloudWatch Logs service for this group. null keeps the service-managed key. | `string` | `null` | no |
 | <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Retention of the log group in days. | `number` | n/a | yes |
 | <a name="input_memory_mb"></a> [memory\_mb](#input\_memory\_mb) | Memory size in MB. | `number` | n/a | yes |
 | <a name="input_permissions_boundary_name"></a> [permissions\_boundary\_name](#input\_permissions\_boundary\_name) | Name of the permissions boundary policy that every role carries. | `string` | n/a | yes |
@@ -106,6 +111,7 @@ No modules.
 | <a name="input_service"></a> [service](#input\_service) | Kebab-case descriptor that identifies the resource inside the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_sqs_source"></a> [sqs\_source](#input\_sqs\_source) | Queue that triggers the alias of the function (the function itself without the alias); null for none. | `object({ queue_arn = string, batch_size = number, maximum_concurrency = number, maximum_batching_window_s = number })` | `null` | no |
 | <a name="input_statements"></a> [statements](#input\_statements) | Statements of the inline policy; the own-log statement and the conditional trace statement are added by the block. | `list(object({ sid = string, actions = list(string), resources = list(string), condition = optional(map(map(list(string))), {}) }))` | `[]` | no |
+| <a name="input_stream_source"></a> [stream\_source](#input\_stream\_source) | Table or data stream that triggers the alias of the function (the function itself without the alias), with partial batch failures reported; statements must grant the stream, failure queue and key permissions. null for none. | <pre>object({<br/>    stream_arn                = string<br/>    batch_size                = number<br/>    maximum_retry_attempts    = number<br/>    starting_position         = optional(string, "LATEST")<br/>    maximum_batching_window_s = optional(number, 0)<br/>    bisect_on_error           = optional(bool, true)<br/>    filter_patterns           = optional(list(string), [])<br/>    failure_queue_arn         = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_timeout_s"></a> [timeout\_s](#input\_timeout\_s) | Timeout in seconds. | `number` | n/a | yes |
 | <a name="input_tracing"></a> [tracing](#input\_tracing) | Active tracing; false passes the trace header through. | `bool` | n/a | yes |
 | <a name="input_trust_source_account"></a> [trust\_source\_account](#input\_trust\_source\_account) | Add the aws:SourceAccount condition (this account) to the trust policy of the role. | `bool` | `false` | no |
@@ -120,6 +126,8 @@ No modules.
 | <a name="output_effective_settings"></a> [effective\_settings](#output\_effective\_settings) | Settings the function was configured with (read by the unit tests of the components). |
 | <a name="output_function_arn"></a> [function\_arn](#output\_function\_arn) | Unqualified function ARN. |
 | <a name="output_function_name"></a> [function\_name](#output\_function\_name) | Function name. |
+| <a name="output_invoke_arn"></a> [invoke\_arn](#output\_invoke\_arn) | Invoke ARN of the unqualified function. |
 | <a name="output_log_group_arn"></a> [log\_group\_arn](#output\_log\_group\_arn) | Log group ARN. |
 | <a name="output_role_arn"></a> [role\_arn](#output\_role\_arn) | Execution role ARN. |
+| <a name="output_stream_mapping_id"></a> [stream\_mapping\_id](#output\_stream\_mapping\_id) | Id of the stream event source mapping; null without stream\_source. |
 <!-- END_TF_DOCS -->

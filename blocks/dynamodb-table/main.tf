@@ -31,6 +31,9 @@ resource "aws_dynamodb_table" "this" {
   name                        = local.table_name
   billing_mode                = "PAY_PER_REQUEST"
   hash_key                    = var.hash_key
+  range_key                   = var.range_key
+  stream_enabled              = var.stream_view_type == null ? null : true
+  stream_view_type            = var.stream_view_type
   deletion_protection_enabled = var.deletion_protection
 
   dynamic "attribute" {
@@ -59,6 +62,14 @@ resource "aws_dynamodb_table" "this" {
           key_type       = "RANGE"
         }
       }
+    }
+  }
+
+  dynamic "ttl" {
+    for_each = var.ttl_attribute == null ? [] : [var.ttl_attribute]
+    content {
+      attribute_name = ttl.value
+      enabled        = true
     }
   }
 

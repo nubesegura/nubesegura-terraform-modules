@@ -121,3 +121,41 @@ variable "throttle_alarms" {
   default     = true
   nullable    = false
 }
+
+variable "range_key" {
+  type        = string
+  description = "Name of the sort key attribute, declared in attributes; null for none."
+  default     = null
+
+  validation {
+    condition     = var.range_key == null ? true : contains([for a in var.attributes : a.name], var.range_key)
+    error_message = "range_key must be one of the attributes."
+  }
+
+  validation {
+    condition     = var.range_key == null ? true : var.range_key != var.hash_key
+    error_message = "range_key must differ from hash_key."
+  }
+}
+
+variable "stream_view_type" {
+  type        = string
+  description = "Content of the table stream (KEYS_ONLY, NEW_IMAGE, OLD_IMAGE or NEW_AND_OLD_IMAGES); null for no stream."
+  default     = null
+
+  validation {
+    condition     = var.stream_view_type == null ? true : contains(["KEYS_ONLY", "NEW_IMAGE", "OLD_IMAGE", "NEW_AND_OLD_IMAGES"], var.stream_view_type)
+    error_message = "stream_view_type must be null, KEYS_ONLY, NEW_IMAGE, OLD_IMAGE or NEW_AND_OLD_IMAGES."
+  }
+}
+
+variable "ttl_attribute" {
+  type        = string
+  description = "Attribute that holds the expiry time of an item; null for no expiry."
+  default     = null
+
+  validation {
+    condition     = var.ttl_attribute == null ? true : can(regex("^[A-Za-z][A-Za-z0-9_]{0,254}$", var.ttl_attribute))
+    error_message = "ttl_attribute must be null or a valid attribute name."
+  }
+}

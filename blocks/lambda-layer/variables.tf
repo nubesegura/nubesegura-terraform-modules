@@ -77,3 +77,10 @@ variable "architectures" {
     error_message = "architectures must be arm64 and/or x86_64."
   }
 }
+
+variable "skip_destroy" {
+  type        = bool
+  description = "Keep old layer versions when the layer changes or is destroyed. false deletes them."
+  default     = true
+  nullable    = false
+}
