@@ -40,11 +40,30 @@ variable "descriptor" {
 
 variable "kms_key_arn" {
   type        = string
-  description = "ARN of the customer managed key that encrypts the objects (with a bucket key)."
+  description = "ARN of the customer managed key that encrypts the objects (with a bucket key). Required unless use_service_managed_key is true."
+  default     = null
 
   validation {
-    condition     = can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/.+$", var.kms_key_arn))
-    error_message = "kms_key_arn must be the ARN of a KMS key or alias."
+    condition     = var.use_service_managed_key ? var.kms_key_arn == null : can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/.+$", var.kms_key_arn))
+    error_message = "kms_key_arn must be the ARN of a KMS key or alias, or null when use_service_managed_key is true."
+  }
+}
+
+variable "use_service_managed_key" {
+  type        = bool
+  description = "true encrypts the objects with the key managed by S3 (AES256) instead of a customer managed key."
+  default     = false
+  nullable    = false
+}
+
+variable "bucket_name" {
+  type        = string
+  description = "Full bucket name used instead of the built one; null builds it. Changing it on an existing bucket replaces the bucket."
+  default     = null
+
+  validation {
+    condition     = var.bucket_name == null ? true : can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.bucket_name))
+    error_message = "bucket_name must be null or 3 to 63 lowercase letters, digits, dots and hyphens."
   }
 }
 

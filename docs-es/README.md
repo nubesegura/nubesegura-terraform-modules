@@ -13,7 +13,9 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [alb](../blocks/alb/) | Balanceador de aplicación con HTTPS, validación de token opcional por regla, logs de acceso y web ACL |
 | [appsync-events](../blocks/appsync-events/) | API de eventos de AppSync con espacios de canales, solo Cognito e IAM, logs cifrados |
 | [appsync-graphql](../blocks/appsync-graphql/) | API GraphQL de AppSync con Cognito, fuentes de datos, resolvers y logs cifrados |
+| [cloudfront-distribution](../blocks/cloudfront-distribution/) | Distribución con control de acceso al origen para S3 y URL de funciones, y cabeceras de seguridad |
 | [cloudwatch-alarm](../blocks/cloudwatch-alarm/) | Conjunto de alarmas de CloudWatch sobre métricas simples o expresiones de métricas que avisan a temas SNS |
+| [cognito-user-pool](../blocks/cognito-user-pool/) | Grupo de usuarios creados solo por un administrador y clientes públicos sin secreto |
 | [dynamodb-table](../blocks/dynamodb-table/) | Tabla bajo demanda cifrada con clave de ordenación, stream y expiración opcionales, y alarmas de limitación (activas por defecto) |
 | [ec2-autoscaling](../blocks/ec2-autoscaling/) | Plantilla de lanzamiento y grupo de Auto Scaling con hooks de ciclo de vida y escalado por objetivo; por sí solo no reemplaza ningún servidor |
 | [ecr-repository](../blocks/ecr-repository/) | Repositorio privado con etiquetas inmutables, escaneo al subir, cifrado con KMS y expiración de imágenes |
