@@ -9,6 +9,21 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/cloudwatch-alarm`: new block. One call creates a map of alarms on a plain metric or on metric math, all notifying
+  the given SNS topics.
+- `blocks/event-bus`: optional `descriptor` for the bus and archive names, and optional `archive_description`.
+- `blocks/dynamodb-table`: optional `throttle_alarms` (default `true`); `alarm_topic_arn` is now optional and required only
+  while `throttle_alarms` is `true`.
+
+Before using the new inputs on resources that already exist: changing `descriptor` (`event-bus`) replaces the bus and the
+archive, and the archived events are lost.
+
 ## [0.4.0] - 2026-12-22
 
 Compute blocks. The only change to an existing block is the fix in `rds-postgres`; no input or output of an existing block

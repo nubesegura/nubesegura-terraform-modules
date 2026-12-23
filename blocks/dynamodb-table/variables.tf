@@ -101,10 +101,23 @@ variable "contributor_insights" {
 
 variable "alarm_topic_arn" {
   type        = string
-  description = "ARN of the topic notified by the throttle alarms."
+  description = "ARN of the topic notified by the throttle alarms. Required while throttle_alarms is true."
+  default     = null
 
   validation {
-    condition     = can(regex("^arn:aws[a-z-]*:sns:[a-z0-9-]*:[0-9]{12}:.+$", var.alarm_topic_arn))
+    condition     = var.alarm_topic_arn == null ? true : can(regex("^arn:aws[a-z-]*:sns:[a-z0-9-]*:[0-9]{12}:.+$", var.alarm_topic_arn))
     error_message = "alarm_topic_arn must be an ARN of the sns service."
   }
+
+  validation {
+    condition     = var.throttle_alarms ? var.alarm_topic_arn != null : true
+    error_message = "alarm_topic_arn is required when throttle_alarms is true."
+  }
+}
+
+variable "throttle_alarms" {
+  type        = bool
+  description = "Throttle alarms of the table and its indexes. false creates none, so throttled requests raise no alarm from this block."
+  default     = true
+  nullable    = false
 }
