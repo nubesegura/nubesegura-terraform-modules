@@ -22,6 +22,7 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | [ecs-cluster](blocks/ecs-cluster/) | ECS cluster with Container Insights |
 | [ecs-service](blocks/ecs-service/) | Fargate service in private subnets, with rollback of failed deployments |
 | [ecs-task](blocks/ecs-task/) | Fargate task definition with one container, its roles and log group |
+| [eks-pod-identity](blocks/eks-pod-identity/) | IAM role of one Kubernetes service account, with its inline policy and EKS Pod Identity association |
 | [elasticache-redis](blocks/elasticache-redis/) | Redis replication group without cluster mode, encrypted in transit and at rest |
 | [event-bus](blocks/event-bus/) | Custom event bus, account-only publishing, archive |
 | [eventbridge-rule](blocks/eventbridge-rule/) | Rule with one target, retries and dead-letter queue |
