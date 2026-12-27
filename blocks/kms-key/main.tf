@@ -70,8 +70,52 @@ locals {
     Condition = { ArnNotLike = { "aws:PrincipalArn" = patterns } }
   } if var.deny_grants_by_other_principals]
 
-  # IAM refuses a statement without principals: the conditioned statement goes away only when the option emptied it.
-  producer_statements = var.allow_events_without_source_account && length(local.conditioned_producers) == 0 ? [] : [{
+  # The general usage and grant statements; the statements of the caller replace them.
+  general_statements = [for s in [
+    {
+      Sid       = "KeyUsageByAccountPrincipals"
+      Effect    = "Allow"
+      Principal = { AWS = local.account_root }
+      Action = [
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*",
+        "kms:DescribeKey",
+      ]
+      Resource  = "*"
+      Condition = merge({ StringEquals = merge({ "kms:ViaService" = local.via_services }, local.caller_account) }, local.usage_principals)
+    },
+    {
+      Sid       = "KeyGrantsForAwsResources"
+      Effect    = "Allow"
+      Principal = { AWS = local.account_root }
+      Action    = "kms:CreateGrant"
+      Resource  = "*"
+      Condition = merge({
+        StringEquals = merge({ "kms:ViaService" = local.grant_via_services }, local.caller_account)
+        Bool         = { "kms:GrantIsForAWSResource" = "true" }
+      }, local.grant_principals)
+    },
+  ] : s if var.custom_statements == null]
+
+  # One value is written as a string and several as a list, as in a hand-written policy.
+  custom_statements = [for s in coalesce(var.custom_statements, []) : {
+    Sid    = s.sid
+    Effect = "Allow"
+    Principal = {
+      for kind, principals in { AWS = length(s.service_principals) == 0 ? [local.account_root] : [], Service = s.service_principals } :
+      kind => { one = try(principals[0], null), many = principals }[length(principals) == 1 ? "one" : "many"]
+      if length(principals) > 0
+    }
+    Action    = { one = try(s.actions[0], null), many = s.actions }[length(s.actions) == 1 ? "one" : "many"]
+    Resource  = "*"
+    Condition = { for operator, pairs in s.condition : operator => { for key, values in pairs : key => { one = try(values[0], null), many = values }[length(values) == 1 ? "one" : "many"] } }
+  }]
+
+  # IAM refuses a statement without principals: the conditioned statement goes away only when nothing is left in it,
+  # because of the EventBridge option or because the caller of custom_statements lists no producer.
+  producer_statements = (var.allow_events_without_source_account || var.custom_statements != null) && length(local.conditioned_producers) == 0 ? [] : [{
     Sid       = "AwsServiceProducers"
     Effect    = "Allow"
     Principal = { Service = local.conditioned_producers }
@@ -89,7 +133,8 @@ locals {
 
   # Statements, in this order: administration, usage through the services of the workload, grants only for AWS
   # resources, the service producers of this account and, only when asked for, EventBridge without a source condition,
-  # the CloudWatch Logs service, the account statements of the caller and the grant denials.
+  # the CloudWatch Logs service, the account statements of the caller and the grant denials. With custom_statements the
+  # usage and grant statements are left out and the statements of the caller come before the grant denials.
   key_policy = {
     Version = "2012-10-17"
     Id      = coalesce(var.policy_id, "MainKeyPolicy")
@@ -118,32 +163,7 @@ locals {
         ]
         Resource = "*"
       },
-      {
-        Sid       = "KeyUsageByAccountPrincipals"
-        Effect    = "Allow"
-        Principal = { AWS = local.account_root }
-        Action = [
-          "kms:Encrypt",
-          "kms:Decrypt",
-          "kms:ReEncrypt*",
-          "kms:GenerateDataKey*",
-          "kms:DescribeKey",
-        ]
-        Resource  = "*"
-        Condition = merge({ StringEquals = merge({ "kms:ViaService" = local.via_services }, local.caller_account) }, local.usage_principals)
-      },
-      {
-        Sid       = "KeyGrantsForAwsResources"
-        Effect    = "Allow"
-        Principal = { AWS = local.account_root }
-        Action    = "kms:CreateGrant"
-        Resource  = "*"
-        Condition = merge({
-          StringEquals = merge({ "kms:ViaService" = local.grant_via_services }, local.caller_account)
-          Bool         = { "kms:GrantIsForAWSResource" = "true" }
-        }, local.grant_principals)
-      },
-    ], local.producer_statements, local.events_statements, local.log_statements, local.account_statements, local.deny_statements, local.other_principal_statements)
+    ], local.general_statements, local.producer_statements, local.events_statements, local.log_statements, local.account_statements, local.custom_statements, local.deny_statements, local.other_principal_statements)
   }
 }
 

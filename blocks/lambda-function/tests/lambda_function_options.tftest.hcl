@@ -110,3 +110,27 @@ run "unknown_alarm_key_is_rejected" {
 
   expect_failures = [var.alarms]
 }
+
+run "role_descriptor_replaces_the_service_segment" {
+  command = plan
+
+  variables {
+    role_descriptor = "nat-fnc"
+  }
+
+  assert {
+    condition     = aws_iam_role.this.name == "iamr-useast2-demo-nat-fnc-dev" && aws_iam_role_policy.this.name == "iamp-useast2-demo-nat-fnc-dev" && aws_lambda_function.this.function_name == "fnc-useast2-demo-scheduler-dev"
+    error_message = "descriptor on role and policy names only"
+  }
+}
+
+run "role_descriptor_with_suffix_is_refused" {
+  command = plan
+
+  variables {
+    role_descriptor  = "nat-fnc"
+    role_name_suffix = "fnc"
+  }
+
+  expect_failures = [var.role_descriptor]
+}

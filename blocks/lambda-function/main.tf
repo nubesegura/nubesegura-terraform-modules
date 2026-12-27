@@ -9,7 +9,7 @@ locals {
   # iam:ListPolicies/GetPolicy; a missing policy fails when IAM creates the role.
   boundary_policy_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/${var.permissions_boundary_name}"
   function_name       = "fnc-${var.region_code}-${var.context}-${var.service}-${var.env_type}"
-  role_segments       = join("-", compact([var.region_code, var.context, var.service, var.role_name_suffix, var.env_type]))
+  role_segments       = join("-", compact([var.region_code, var.context, coalesce(var.role_descriptor, var.service), var.role_name_suffix, var.env_type]))
   policy_name         = "iamp-${local.role_segments}"
   log_group_name      = "/aws/lambda/${local.function_name}"
   # CloudFormation returns the log group ARN with the trailing ":*" and the template uses it as is.

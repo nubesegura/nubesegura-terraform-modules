@@ -4,7 +4,9 @@ A Python Lambda function with its own role (permissions boundary and one inline 
 
 `create_alias = false` publishes no version and creates no alias: `alias_arn` and `alias_invoke_arn` are null, and the queue mapping and the alarms use the function itself (use `function_arn`). `vpc` and `dead_letter` add the permissions they need to the role: network interface actions, and `sqs:SendMessage` plus the queue key through SQS. `alarms` chooses which alarms exist and their period, threshold, comparison and description; the queue mapping and the alarms keep the same addresses.
 
-**On a function that already exists:** changing `role_name_suffix` replaces the execution role and its inline policy (the role ARN changes, so update the policies that name it), and `create_alias = false` destroys the `live` alias, so whatever invokes the alias ARN stops working.
+The role and its inline policy are named after `service`, plus `role_name_suffix` if set. `role_descriptor` replaces the `service` segment of those two names only (`service = "nat-scheduler"` with `role_descriptor = "nat-fnc"` gives `iamr-<region>-<context>-nat-fnc-<env>`), for a role that other policies already name; the two inputs exclude each other.
+
+**On a function that already exists:** changing `role_name_suffix` or `role_descriptor` replaces the execution role and its inline policy (the role ARN changes, so update the policies that name it), and `create_alias = false` destroys the `live` alias, so whatever invokes the alias ARN stops working.
 
 With `sqs_source`, `statements` must grant `sqs:ReceiveMessage`, `sqs:DeleteMessage` and `sqs:GetQueueAttributes` on the queue, plus `kms:Decrypt` on the queue key.
 
@@ -106,6 +108,7 @@ No modules.
 | <a name="input_memory_mb"></a> [memory\_mb](#input\_memory\_mb) | Memory size in MB. | `number` | n/a | yes |
 | <a name="input_permissions_boundary_name"></a> [permissions\_boundary\_name](#input\_permissions\_boundary\_name) | Name of the permissions boundary policy that every role carries. | `string` | n/a | yes |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
+| <a name="input_role_descriptor"></a> [role\_descriptor](#input\_role\_descriptor) | Kebab-case naming segment that replaces service in the role and inline policy names, for a role named apart from its function; not with role\_name\_suffix. null uses service. | `string` | `null` | no |
 | <a name="input_role_name_suffix"></a> [role\_name\_suffix](#input\_role\_name\_suffix) | Kebab-case naming segment placed before the environment in the role and inline policy names (for example fnc); null for none. | `string` | `null` | no |
 | <a name="input_runtime"></a> [runtime](#input\_runtime) | Lambda runtime of the function. | `string` | n/a | yes |
 | <a name="input_service"></a> [service](#input\_service) | Kebab-case descriptor that identifies the resource inside the workload (naming segment). | `string` | n/a | yes |
