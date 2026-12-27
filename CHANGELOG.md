@@ -9,6 +9,17 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-27
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/kms-key`: optional `custom_statements`, which replaces the general usage and grant statements with statements of
+  the caller for account principals or AWS services; the administration statement always stays.
+- `blocks/lambda-function`: optional `role_descriptor`, which replaces the `service` segment in the role and inline
+  policy names.
+
 ## [0.10.0] - 2026-12-23
 
 No existing name, address or resource changes for callers that pass no new input.

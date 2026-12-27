@@ -219,3 +219,97 @@ variable "deny_grants_by_other_principals" {
     error_message = "deny_grants_by_other_principals needs grant_principal_arn_patterns."
   }
 }
+
+variable "custom_statements" {
+  type = list(object({
+    sid                = string
+    actions            = list(string)
+    service_principals = optional(list(string), [])
+    condition          = map(map(list(string)))
+  }))
+  description = "Replaces the general usage and grant statements (KeyUsageByAccountPrincipals, KeyGrantsForAwsResources) with these allow statements; the administration statement always stays. Each one is for the account principals (narrow them with aws:PrincipalArn in condition) or, with service_principals, for those AWS services. null keeps the general statements. With it, via_services must be empty unless deny_direct_grants uses it (grant_via_services unset), and service_producers = [] leaves out the producer statement."
+  default     = null
+
+  validation {
+    condition     = var.custom_statements == null ? true : length(var.custom_statements) > 0
+    error_message = "custom_statements must be null or hold at least one statement."
+  }
+
+  validation {
+    condition = alltrue([for s in coalesce(var.custom_statements, []) : length(s.actions) > 0 && alltrue([
+      for a in s.actions : contains([
+        "kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:ReEncryptFrom", "kms:ReEncryptTo", "kms:GenerateDataKey",
+        "kms:GenerateDataKey*", "kms:GenerateDataKeyWithoutPlaintext", "kms:DescribeKey", "kms:Describe*", "kms:CreateGrant",
+      ], a)
+    ])])
+    error_message = "each custom statement needs actions, all of them data use actions, kms:DescribeKey, kms:Describe* or kms:CreateGrant; kms:* and administration actions are refused."
+  }
+
+  validation {
+    condition = alltrue([for s in coalesce(var.custom_statements, []) : alltrue([
+      for p in s.service_principals : can(regex("^[a-z0-9-]+([.][a-z0-9-]+)*[.]amazonaws[.]com$", p))
+    ])])
+    error_message = "service_principals must hold AWS service principals, without wildcards."
+  }
+
+  validation {
+    condition = alltrue([for s in coalesce(var.custom_statements, []) : try(alltrue([
+      for pairs in values(s.condition) : length(pairs) > 0 && alltrue([
+        for values_of_key in values(pairs) : length(values_of_key) > 0 && alltrue([for value in values_of_key : !can(regex("^[*?]+$", value))])
+      ])
+      ]) && anytrue([
+      for operator in keys(s.condition) : contains(["StringEquals", "StringLike", "ArnEquals", "ArnLike"], trimprefix(operator, "ForAnyValue:"))
+    ]), false)])
+    error_message = "each custom statement needs a condition with at least one of StringEquals, StringLike, ArnEquals or ArnLike (ForAnyValue: allowed), and no value made only of * or ?."
+  }
+
+  validation {
+    condition = alltrue([for s in coalesce(var.custom_statements, []) : try(alltrue(flatten([
+      for pairs in values(s.condition) : [
+        for key, values_of_key in pairs : [for value in values_of_key : can(regex("^arn:aws[a-z-]*:(iam|sts)::[0-9]{12}:.+$", value))]
+        if lower(key) == "aws:principalarn"
+      ]
+    ])), false)])
+    error_message = "aws:PrincipalArn in a custom statement must hold IAM ARNs or patterns with an account id."
+  }
+
+  validation {
+    condition = alltrue(flatten([for s in coalesce(var.custom_statements, []) : [
+      for pairs in values(s.condition) : [for key, values_of_key in pairs : !contains(values_of_key, "CreateGrant") if lower(key) == "kms:grantoperations"]
+    ]]))
+    error_message = "kms:GrantOperations in a custom statement must not list CreateGrant."
+  }
+
+  validation {
+    condition = alltrue([for s in coalesce(var.custom_statements, []) : !contains(s.actions, "kms:CreateGrant") || anytrue(flatten([
+      for operator, pairs in s.condition : [
+        for key, values_of_key in pairs :
+        (operator == "Bool" && key == "kms:GrantIsForAWSResource" && join(",", values_of_key) == "true") ||
+        (contains(["StringEquals", "ForAllValues:StringEquals"], operator) && key == "kms:GrantOperations")
+      ]
+    ]))])
+    error_message = "a custom statement with kms:CreateGrant needs Bool kms:GrantIsForAWSResource = true or kms:GrantOperations."
+  }
+
+  validation {
+    condition = var.custom_statements == null ? true : (
+      length(distinct([for s in var.custom_statements : s.sid])) == length(var.custom_statements) &&
+      alltrue([for s in var.custom_statements : can(regex("^[A-Za-z0-9]+$", s.sid)) && !contains(concat([
+        "KeyAdministration", "AwsServiceProducers", "EventBridgeToEncryptedTopics", "CloudWatchLogsService",
+        "DenyDirectGrants", "DenyGrantsOutsideViaServices", "DenyGrantsByOtherPrincipals",
+      ], [for a in var.account_statements : a.sid]), s.sid)])
+    )
+    error_message = "each custom statement needs a unique alphanumeric sid that neither the block nor account_statements uses."
+  }
+
+  # These inputs only shape the statements that are replaced: refusing them avoids a restriction that does nothing.
+  validation {
+    condition = var.custom_statements == null ? true : (
+      var.usage_principal_arn_patterns == null && !var.restrict_to_caller_account &&
+      (var.grant_principal_arn_patterns == null || var.deny_grants_by_other_principals) &&
+      (length(var.via_services) == 0 || (var.deny_direct_grants && var.grant_via_services == null)) &&
+      (var.grant_via_services == null || var.deny_direct_grants)
+    )
+    error_message = "with custom_statements, the inputs of the general statements have no effect: leave usage_principal_arn_patterns and restrict_to_caller_account unset, set grant_principal_arn_patterns only with deny_grants_by_other_principals, and set grant_via_services only with deny_direct_grants, and leave via_services empty unless deny_direct_grants uses it (grant_via_services unset)."
+  }
+}

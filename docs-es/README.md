@@ -26,7 +26,7 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [elasticache-redis](../blocks/elasticache-redis/) | Grupo de replicación de Redis sin modo clúster, cifrado en tránsito y en reposo |
 | [event-bus](../blocks/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |
 | [eventbridge-rule](../blocks/eventbridge-rule/) | Regla con un destino, reintentos y cola de mensajes fallidos |
-| [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación, alias y sentencias de política opcionales |
+| [kms-key](../blocks/kms-key/) | Llave administrada por el cliente con rotación, alias y sentencias de política adicionales o de reemplazo opcionales |
 | [lambda-function](../blocks/lambda-function/) | Función de Python con su rol, logs, alias, alarmas y disparador opcional de cola o stream |
 | [lambda-layer](../blocks/lambda-layer/) | Versión de capa a partir de un objeto de S3 |
 | [nat-scheduler](../blocks/nat-scheduler/) | Horarios, rol y permisos para encender y apagar un NAT gateway |

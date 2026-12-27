@@ -319,3 +319,19 @@ variable "stream_source" {
     error_message = "stream_source.failure_queue_arn must be null or an SQS ARN."
   }
 }
+
+variable "role_descriptor" {
+  type        = string
+  description = "Kebab-case naming segment that replaces service in the role and inline policy names, for a role named apart from its function; not with role_name_suffix. null uses service."
+  default     = null
+
+  validation {
+    condition     = var.role_descriptor == null ? true : can(regex("^[a-z][a-z0-9]{0,31}(-[a-z0-9]{1,32})*$", var.role_descriptor))
+    error_message = "role_descriptor must be null or lowercase kebab-case."
+  }
+
+  validation {
+    condition     = var.role_descriptor == null || var.role_name_suffix == null
+    error_message = "role_descriptor replaces the service and suffix segments: do not set role_name_suffix with it."
+  }
+}

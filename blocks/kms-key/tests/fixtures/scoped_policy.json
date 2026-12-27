@@ -1,0 +1,282 @@
+{
+  "Version": "2012-10-17",
+  "Id": "kms-useast2-demo-ai-dev",
+  "Statement": [
+    {
+      "Sid": "KeyAdministration",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": [
+        "kms:Describe*",
+        "kms:PutKeyPolicy",
+        "kms:Create*",
+        "kms:Update*",
+        "kms:Enable*",
+        "kms:RevokeGrant",
+        "kms:List*",
+        "kms:Disable*",
+        "kms:Get*",
+        "kms:Delete*",
+        "kms:ScheduleKeyDeletion",
+        "kms:CancelKeyDeletion",
+        "kms:TagResource",
+        "kms:UntagResource",
+        "kms:RetireGrant",
+        "kms:RotateKeyOnDemand"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DeployRoleCreatorUse",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000",
+          "kms:ViaService": [
+            "bedrock.us-east-2.amazonaws.com",
+            "bedrock-agentcore.us-east-2.amazonaws.com"
+          ]
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-baseline-githubdeploy-org"
+        }
+      }
+    },
+    {
+      "Sid": "DeployRoleTableCreate",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": "kms:Decrypt",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000",
+          "kms:ViaService": "dynamodb.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-baseline-githubdeploy-org"
+        }
+      }
+    },
+    {
+      "Sid": "AlarmsPublishToTopic",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "cloudwatch.amazonaws.com"
+      },
+      "Action": [
+        "kms:GenerateDataKey*",
+        "kms:Decrypt"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "000000000000"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:cloudwatch:us-east-2:000000000000:alarm:alrm-useast2-demo-ai-*-dev"
+        }
+      }
+    },
+    {
+      "Sid": "LogsEncryptLogGroups",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "logs.us-east-2.amazonaws.com"
+      },
+      "Action": [
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*",
+        "kms:Describe*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnLike": {
+          "kms:EncryptionContext:aws:logs:arn": "arn:aws:logs:us-east-2:000000000000:log-group:*"
+        }
+      }
+    },
+    {
+      "Sid": "DeadLetterProducers",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": [
+        "kms:GenerateDataKey",
+        "kms:Decrypt"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000",
+          "kms:ViaService": "sqs.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-nat-schedules-dev",
+            "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-nat-fnc-dev"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "GuardrailUsers",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": "kms:Decrypt",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000",
+          "kms:ViaService": "bedrock.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-api-dev",
+            "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-harness-dev"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "GatewayDataKey",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000"
+        },
+        "StringEqualsIfExists": {
+          "kms:ViaService": "bedrock-agentcore.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-gateway-dev"
+        },
+        "StringLike": {
+          "kms:EncryptionContext:gatewayId": "agcg-useast2-demo-ai-*-dev-*"
+        }
+      }
+    },
+    {
+      "Sid": "GatewayDataKeyByArn",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000"
+        },
+        "StringEqualsIfExists": {
+          "kms:ViaService": "bedrock-agentcore.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-gateway-dev"
+        },
+        "StringLike": {
+          "kms:EncryptionContext:aws:bedrock-agentcore-gateway:arn": "arn:aws:bedrock-agentcore:us-east-2:000000000000:gateway/agcg-useast2-demo-ai-*-dev-*"
+        }
+      }
+    },
+    {
+      "Sid": "GatewayKeyDescribeAndGrant",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": "kms:DescribeKey",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000"
+        },
+        "StringEqualsIfExists": {
+          "kms:ViaService": "bedrock-agentcore.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-gateway-dev"
+        }
+      }
+    },
+    {
+      "Sid": "GatewayKeyGrant",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": "kms:CreateGrant",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000",
+          "kms:GrantConstraintType": "EncryptionContextSubset"
+        },
+        "StringEqualsIfExists": {
+          "kms:ViaService": "bedrock-agentcore.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-gateway-dev"
+        },
+        "ForAllValues:StringEquals": {
+          "kms:GrantOperations": [
+            "Decrypt",
+            "GenerateDataKey"
+          ]
+        },
+        "StringLike": {
+          "kms:EncryptionContext:aws:bedrock-agentcore-gateway:arn": "arn:aws:bedrock-agentcore:us-east-2:000000000000:gateway/agcg-useast2-demo-ai-*-dev-*"
+        }
+      }
+    },
+    {
+      "Sid": "QuotaTableUsers",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::000000000000:root"
+      },
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "000000000000",
+          "kms:ViaService": "dynamodb.us-east-2.amazonaws.com"
+        },
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::000000000000:role/iamr-useast2-demo-ai-api-dev"
+        }
+      }
+    }
+  ]
+}

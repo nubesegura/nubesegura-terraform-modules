@@ -25,9 +25,9 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 - A short `deletion_window_days` (minimum 7) leaves less time to cancel a scheduled deletion; data encrypted with a deleted key cannot be recovered.
 - Every entry of `via_services`, `grant_via_services` and `service_producers` widens who can use the key.
 - `allow_events_without_source_account = true` (off by default) removes a protection. See below.
-- Every entry of `log_group_arn_patterns` and `account_statements` widens who can use the key.
+- Every entry of `log_group_arn_patterns`, `account_statements` and `custom_statements` widens who can use the key.
 
-Pass at least one entry in `via_services` and in `service_producers`.
+Without `custom_statements`, pass at least one entry in `via_services` and in `service_producers`.
 
 ## EventBridge and encrypted topics
 
@@ -43,6 +43,40 @@ By default, `events.amazonaws.com` in `service_producers` can use the key only w
 - `log_group_arn_patterns` lets the CloudWatch Logs service of the Region encrypt the matching log groups.
 - `deny_direct_grants = true` denies grants not made for an AWS resource and grants made outside `grant_via_services`.
 - `account_statements` adds allow statements for principals of your account. Each needs a condition, and its actions must be exactly `kms:Encrypt`, `kms:Decrypt`, `kms:ReEncrypt*`, `kms:GenerateDataKey*` or `kms:DescribeKey`; anything else, other wildcards included, is refused. The block does not judge how narrow your condition is.
+
+## Replacing the general statements
+
+The default policy lets every principal of the account use the key through `via_services` and create grants for AWS resources. When a design gives each use to one role or service, `custom_statements` replaces those two statements with its own. The administration statement always stays.
+
+```hcl
+  via_services      = []
+  service_producers = []
+
+  custom_statements = [{
+    sid     = "QueueProducer"
+    actions = ["kms:Decrypt", "kms:GenerateDataKey"]
+    condition = {
+      StringEquals = { "kms:ViaService" = ["sqs.us-east-2.amazonaws.com"] }
+      ArnEquals    = { "aws:PrincipalArn" = ["arn:aws:iam::000000000000:role/iamr-useast2-demo-worker-dev"] }
+    }
+    }, {
+    sid                = "AlarmsPublishToTopic"
+    actions            = ["kms:Decrypt", "kms:GenerateDataKey*"]
+    service_principals = ["cloudwatch.amazonaws.com"]
+    condition          = { StringEquals = { "aws:SourceAccount" = ["000000000000"] } }
+  }]
+```
+
+- A statement is for the account principals or, with `service_principals`, for those AWS services. No other principal can be written.
+- Actions are limited to data use, `kms:DescribeKey`, `kms:Describe*` and `kms:CreateGrant`; `kms:*` and administration actions are refused.
+- Every statement needs a condition with at least one of `StringEquals`, `StringLike`, `ArnEquals` or `ArnLike` (`ForAnyValue:` allowed), which do not match when the key is absent. No value may be made only of `*` or `?`, and `aws:PrincipalArn` values need an account id.
+- A statement with `kms:CreateGrant` needs `kms:GrantIsForAWSResource = true` or `kms:GrantOperations`, and `kms:GrantOperations` must not list `CreateGrant`.
+- The block checks the shape of a condition, not how narrow it is: for example `StringEquals` on `kms:CallerAccount` of your own account alone still allows every principal of the account.
+- A single value is written as a string and several as a list.
+- The producer, log group, account and denial statements still follow their own inputs; `service_producers = []` leaves the producer statement out. `deny_direct_grants` denies grants that are not for an AWS resource, also those your statements allow.
+- Inputs that only shape the replaced statements are refused: `usage_principal_arn_patterns`, `restrict_to_caller_account`, `grant_principal_arn_patterns` without `deny_grants_by_other_principals`, `grant_via_services` without `deny_direct_grants`, and `via_services` unless `deny_direct_grants` uses it (that is, with `grant_via_services` unset).
+
+**On a key that already exists:** this changes the policy in place; a principal or service that relied on the general statements loses the key.
 
 ## Grants and Name tag
 
@@ -88,6 +122,7 @@ No modules.
 | <a name="input_alias_descriptor"></a> [alias\_descriptor](#input\_alias\_descriptor) | Kebab-case naming segment placed before the environment in the alias (and in the Name tag); null for none. | `string` | `null` | no |
 | <a name="input_allow_events_without_source_account"></a> [allow\_events\_without\_source\_account](#input\_allow\_events\_without\_source\_account) | Relaxes protection: moves events.amazonaws.com (it must be in service\_producers) to its own statement WITHOUT the aws:SourceAccount condition, so the key no longer checks which account the EventBridge request comes from. Needed for EventBridge rules to publish to a topic encrypted with this key: AWS does not support aws:SourceAccount, aws:SourceArn or aws:SourceOrgID in the key policy for that delivery (https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html). | `bool` | `false` | no |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
+| <a name="input_custom_statements"></a> [custom\_statements](#input\_custom\_statements) | Replaces the general usage and grant statements (KeyUsageByAccountPrincipals, KeyGrantsForAwsResources) with these allow statements; the administration statement always stays. Each one is for the account principals (narrow them with aws:PrincipalArn in condition) or, with service\_principals, for those AWS services. null keeps the general statements. With it, via\_services must be empty unless deny\_direct\_grants uses it (grant\_via\_services unset), and service\_producers = [] leaves out the producer statement. | <pre>list(object({<br/>    sid                = string<br/>    actions            = list(string)<br/>    service_principals = optional(list(string), [])<br/>    condition          = map(map(list(string)))<br/>  }))</pre> | `null` | no |
 | <a name="input_deletion_window_days"></a> [deletion\_window\_days](#input\_deletion\_window\_days) | Waiting period before a scheduled key deletion takes effect, 7 to 30 days. | `number` | n/a | yes |
 | <a name="input_deny_direct_grants"></a> [deny\_direct\_grants](#input\_deny\_direct\_grants) | Deny grants that are not made for an AWS resource and grants made outside grant\_via\_services (via\_services when null). | `bool` | `false` | no |
 | <a name="input_deny_grants_by_other_principals"></a> [deny\_grants\_by\_other\_principals](#input\_deny\_grants\_by\_other\_principals) | Deny kms:CreateGrant to every principal that does not match grant\_principal\_arn\_patterns, key administrators included. The patterns must cover every role, service-linked ones too, that creates resources encrypted with the key. With false, key administrators can still create grants. | `bool` | `false` | no |
