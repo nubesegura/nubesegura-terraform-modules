@@ -77,6 +77,22 @@ resource "aws_cloudfront_response_headers_policy" "this" {
       override                = true
     }
   }
+
+  dynamic "custom_headers_config" {
+    for_each = length(var.custom_response_headers) > 0 ? [true] : []
+
+    content {
+      dynamic "items" {
+        for_each = var.custom_response_headers
+
+        content {
+          header   = items.value.header
+          value    = items.value.value
+          override = items.value.override
+        }
+      }
+    }
+  }
 }
 
 resource "aws_cloudfront_distribution" "this" {

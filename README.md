@@ -9,7 +9,7 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 
 | Block | What it creates |
 |---|---|
-| [acm-certificate](blocks/acm-certificate/) | Public certificate for one host name, validated by DNS; it creates no DNS record |
+| [acm-certificate](blocks/acm-certificate/) | Public certificate for one or more host names, validated by DNS; it creates no DNS record |
 | [alb](blocks/alb/) | Application load balancer with HTTPS, optional token check per rule, access logs and web ACL |
 | [appsync-events](blocks/appsync-events/) | AppSync Events API with channel namespaces, Cognito and IAM only, encrypted logs |
 | [appsync-graphql](blocks/appsync-graphql/) | AppSync GraphQL API with Cognito, data sources, resolvers and encrypted logs |
