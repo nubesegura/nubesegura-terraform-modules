@@ -9,6 +9,17 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+No existing name, address or resource changes for callers that pass no new input.
+
+### Added
+
+- `blocks/acm-certificate`: optional `subject_alternative_names` and output `validation_records` (every validation record,
+  keyed by host name); `validation_record` stays the record of `domain_name`.
+- `blocks/cloudfront-distribution`: optional `allow_missing_aliases`, to create a distribution without host names, and
+  `custom_response_headers`, added to the response headers policy.
+
 ## [0.11.0] - 2026-12-27
 
 No existing name, address or resource changes for callers that pass no new input.

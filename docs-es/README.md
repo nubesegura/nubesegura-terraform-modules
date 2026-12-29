@@ -9,7 +9,7 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 
 | Bloque | Qué crea |
 |---|---|
-| [acm-certificate](../blocks/acm-certificate/) | Certificado público para un nombre de host, validado por DNS; no crea registros DNS |
+| [acm-certificate](../blocks/acm-certificate/) | Certificado público para uno o varios nombres de host, validado por DNS; no crea registros DNS |
 | [alb](../blocks/alb/) | Balanceador de aplicación con HTTPS, validación de token opcional por regla, logs de acceso y web ACL |
 | [appsync-events](../blocks/appsync-events/) | API de eventos de AppSync con espacios de canales, solo Cognito e IAM, logs cifrados |
 | [appsync-graphql](../blocks/appsync-graphql/) | API GraphQL de AppSync con Cognito, fuentes de datos, resolvers y logs cifrados |

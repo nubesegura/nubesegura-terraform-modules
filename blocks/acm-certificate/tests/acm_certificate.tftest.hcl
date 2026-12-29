@@ -47,6 +47,40 @@ run "no_wait_no_certificate_arn" {
   }
 }
 
+run "several_hosts" {
+  command   = apply
+  state_key = "several_hosts"
+
+  variables {
+    subject_alternative_names = ["www.demo.example.com"]
+  }
+
+  override_resource {
+    target = aws_acm_certificate.this
+    values = {
+      domain_validation_options = [
+        { domain_name = "api.demo.example.com", resource_record_name = "_a.api.demo.example.com.", resource_record_type = "CNAME", resource_record_value = "_b.acm-validations.aws." },
+        { domain_name = "www.demo.example.com", resource_record_name = "_c.www.demo.example.com.", resource_record_type = "CNAME", resource_record_value = "_d.acm-validations.aws." },
+      ]
+    }
+  }
+
+  assert {
+    condition     = output.validation_record.name == "_a.api.demo.example.com." && output.validation_records["www.demo.example.com"].name == "_c.www.demo.example.com." && length(output.validation_records) == 2
+    error_message = "one record per host, the single output is the one of domain_name"
+  }
+}
+
+run "rejects_repeated_name" {
+  command = plan
+
+  variables {
+    subject_alternative_names = ["api.demo.example.com"]
+  }
+
+  expect_failures = [var.subject_alternative_names]
+}
+
 run "rejects_wildcard" {
   command = plan
 

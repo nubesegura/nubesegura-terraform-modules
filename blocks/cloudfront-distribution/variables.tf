@@ -44,13 +44,20 @@ variable "comment" {
   default     = null
 }
 
+variable "allow_missing_aliases" {
+  type        = bool
+  description = "Accept a distribution without host names, for example while another distribution still holds them."
+  default     = false
+  nullable    = false
+}
+
 variable "aliases" {
   type        = list(string)
-  description = "Host names of the distribution, covered by the certificate."
+  description = "Host names of the distribution, covered by the certificate; empty only with allow_missing_aliases = true."
 
   validation {
-    condition     = length(var.aliases) > 0
-    error_message = "aliases needs at least one host name."
+    condition     = length(var.aliases) > 0 || var.allow_missing_aliases
+    error_message = "aliases needs at least one host name; without one set allow_missing_aliases = true."
   }
 }
 
@@ -122,6 +129,38 @@ variable "headers_comment" {
   type        = string
   description = "Comment of the response headers policy; null for none."
   default     = null
+}
+
+variable "custom_response_headers" {
+  type = list(object({
+    header   = string
+    value    = string
+    override = optional(bool, false)
+  }))
+  description = "Response headers added to the policy, for example Permissions-Policy or a fallback Cache-Control. override = false keeps the header of the origin."
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for h in var.custom_response_headers : can(regex("^[A-Za-z0-9-]+$", h.header)) && length(h.value) > 0])
+    error_message = "each custom response header needs a header name of letters, digits and dashes and a non-empty value."
+  }
+
+  validation {
+    condition     = length(var.custom_response_headers) <= 10
+    error_message = "custom_response_headers takes at most 10 headers, the CloudFront quota of a response headers policy."
+  }
+
+  validation {
+    condition     = length(distinct([for h in var.custom_response_headers : lower(h.header)])) == length(var.custom_response_headers)
+    error_message = "custom response header names must be unique, ignoring case."
+  }
+
+  validation {
+    condition = alltrue([for h in var.custom_response_headers : !contains(
+    ["strict-transport-security", "x-content-type-options", "x-frame-options", "referrer-policy", "content-security-policy"], lower(h.header))])
+    error_message = "custom_response_headers cannot set a security header that the block already sets."
+  }
 }
 
 variable "price_class" {

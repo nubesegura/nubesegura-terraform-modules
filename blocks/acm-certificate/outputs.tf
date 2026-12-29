@@ -9,8 +9,15 @@ output "pending_certificate_arn" {
 }
 
 output "validation_record" {
-  description = "The DNS record that validates the certificate."
-  value       = one([for o in aws_acm_certificate.this.domain_validation_options : { name = o.resource_record_name, type = o.resource_record_type, value = o.resource_record_value }])
+  description = "The DNS record that validates domain_name. With additional names publish every record of validation_records."
+  value = one([for r in local.validation_records : { name = r.name, type = r.type, value = r.value }
+  if length(var.subject_alternative_names) == 0 || r.host == var.domain_name])
+}
+
+output "validation_records" {
+  description = "Every DNS validation record, keyed by host name (domain_name and the additional names)."
+  value = { for host in local.host_names : host => one([for r in local.validation_records : { name = r.name, type = r.type, value = r.value }
+  if r.host == host || length(local.host_names) == 1]) }
 }
 
 output "domain_name" {

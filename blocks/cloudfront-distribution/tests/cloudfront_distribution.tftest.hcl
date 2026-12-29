@@ -72,6 +72,51 @@ run "logs_countries_and_fallback" {
   }
 }
 
+run "no_aliases_and_custom_headers" {
+  command = plan
+
+  variables {
+    aliases                 = []
+    allow_missing_aliases   = true
+    custom_response_headers = [{ header = "Permissions-Policy", value = "camera=()" }]
+  }
+
+  assert {
+    condition     = length(coalesce(aws_cloudfront_distribution.this.aliases, [])) == 0 && one(one(aws_cloudfront_response_headers_policy.this.custom_headers_config).items).override == false
+    error_message = "no aliases, and the header does not override the origin by default"
+  }
+}
+
+run "rejects_no_aliases_without_opt_in" {
+  command = plan
+
+  variables {
+    aliases = []
+  }
+
+  expect_failures = [var.aliases]
+}
+
+run "rejects_security_header_as_custom" {
+  command = plan
+
+  variables {
+    custom_response_headers = [{ header = "x-frame-options", value = "SAMEORIGIN" }]
+  }
+
+  expect_failures = [var.custom_response_headers]
+}
+
+run "rejects_more_than_ten_custom_headers" {
+  command = plan
+
+  variables {
+    custom_response_headers = [for i in range(11) : { header = "X-Demo-${i}", value = "demo" }]
+  }
+
+  expect_failures = [var.custom_response_headers]
+}
+
 run "rejects_missing_web_acl" {
   command = plan
 

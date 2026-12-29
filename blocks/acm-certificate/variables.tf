@@ -48,6 +48,23 @@ variable "domain_name" {
   }
 }
 
+variable "subject_alternative_names" {
+  type        = list(string)
+  description = "Additional host names of the same certificate, same rules as domain_name. Changing them replaces the certificate."
+  default     = []
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for h in var.subject_alternative_names : length(h) <= 64 && can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$", h))])
+    error_message = "subject_alternative_names must be lowercase full host names of at most 64 characters, without wildcard."
+  }
+
+  validation {
+    condition     = length(distinct(var.subject_alternative_names)) == length(var.subject_alternative_names) && !contains(var.subject_alternative_names, var.domain_name)
+    error_message = "subject_alternative_names must be unique and must not repeat domain_name."
+  }
+}
+
 variable "wait_for_issuance" {
   type        = bool
   description = "Wait until ACM issues the certificate. false creates it and does not wait; certificate_arn is then null."
