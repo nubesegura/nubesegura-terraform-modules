@@ -6,8 +6,8 @@ locals {
 
 terraform {
   # Pinned release of the library: always a tag, never a branch or a relative path.
-  # Replace <block-name> with a directory under blocks/ and vX.Y.Z with a published tag.
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/<block-name>?ref=vX.Y.Z"
+  # Replace <block-name> with a directory under blocks/aws/ and vX.Y.Z with a published tag.
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/<block-name>?ref=vX.Y.Z"
 }
 
 inputs = {

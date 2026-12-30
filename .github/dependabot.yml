@@ -25,7 +25,8 @@ updates:
   # Provider constraints of each block. A raise of an upper bound across a major version is a candidate MAJOR release.
   - package-ecosystem: terraform
     directories:
-      - /blocks/*
+      - /blocks/aws/*
+      - /blocks/gcp/*
     patterns:
       - "*"
     multi-ecosystem-group: weekly
