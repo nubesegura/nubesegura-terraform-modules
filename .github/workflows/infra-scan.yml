@@ -1,8 +1,8 @@
 name: infra-scan
 
 # Runs the organization's custom Checkov rules on the blocks and templates, in this repository's own job (a public
-# repository cannot call a reusable workflow of a private one). It runs the tool of the rules repository at a pinned
-# commit and blocks on any failure without a valid exception. Every github.* value reaches the shell only through env.
+# repository cannot call a reusable workflow of a private one). It always runs the newest rules (main of the rules
+# repository) and blocks on any failure without a valid exception. Every github.* value reaches the shell only through env.
 
 on:
   push:
@@ -15,8 +15,7 @@ permissions:
 
 env:
   RULES_REPOSITORY: nubesegura/nubesegura-checkov-custom-rules
-  RULES_COMMIT: 698ec0039d0ea1c6c3c3a5558e38c0a38069d579 # v1.2.1
-  RULES_DISPLAY: v1.2.1
+  RULES_REF: main # always the newest rules, on purpose: a fixed version hides new controls
   BRANCH_ENVIRONMENTS: main=prod
 
 jobs:
@@ -41,7 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: ${{ env.RULES_REPOSITORY }}
-          ref: ${{ env.RULES_COMMIT }}
+          ref: ${{ env.RULES_REF }}
           token: ${{ secrets.CHECKOV_RULES_READ_TOKEN }}
           path: checkov-custom-rules
           persist-credentials: false
@@ -95,7 +94,7 @@ jobs:
             --repo="$REPOSITORY" \
             --branch="$BRANCH" \
             --event="$EVENT_NAME" \
-            --rules-ref="$RULES_DISPLAY" \
+            --rules-ref="$RULES_REF@$(git rev-parse --short HEAD)" \
             --notice="$NOTICE" \
             --exceptions exceptions.yaml
 
@@ -116,6 +115,6 @@ jobs:
             --repo="$REPOSITORY" \
             --branch="$BRANCH" \
             --event="$EVENT_NAME" \
-            --rules-ref="$RULES_DISPLAY" \
+            --rules-ref="$RULES_REF@$(git rev-parse --short HEAD)" \
             --notice="$NOTICE" \
             --exceptions exceptions.yaml
