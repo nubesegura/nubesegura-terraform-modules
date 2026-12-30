@@ -4,10 +4,33 @@ All notable changes to this repository are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/)
 as defined in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-One version covers the whole repository. Each line names the block it affects (`blocks/<name>`), so consumers of other
+One version covers the whole repository. Each line names the block it affects (`blocks/<cloud>/<name>`; `blocks/<name>` up
+to v0.12.0), so consumers of other
 blocks can skip it. Breaking changes start with **BREAKING** and give the migration step.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-30
+
+One folder per cloud, and the first blocks for Google Cloud.
+
+### Changed
+
+- **BREAKING** The AWS blocks moved from `blocks/<name>` to `blocks/aws/<name>`. Migration: in each `source`, replace
+  `//blocks/<name>` with `//blocks/aws/<name>` and set `ref=v1.0.0`. Inputs, outputs and resource addresses do not change.
+  Tags up to v0.12.0 keep the old paths.
+- Lint: the folder of the cloud selects the AWS or the Google rules of TFLint.
+
+### Added
+
+- `blocks/gcp/kms-keyring`: new block. Key ring with keys that rotate every 90 days at most and cannot be destroyed, and
+  one grant per identity.
+- `blocks/gcp/storage-bucket`: new block. Private versioned bucket with soft delete, deletion protection, optional
+  customer managed key, expiration rules and grants limited to a prefix.
+- `blocks/gcp/secret`: new block. Secret in one region, created empty or with a write-only value, and its readers.
+- `blocks/gcp/workload-service-account`: new block. Service account without keys, protected
+  against deletion by default, and the grants on the account itself.
+- `blocks/gcp/alert-policies`: new block. Alerts on a metric threshold, a PromQL expression or a log entry.
 
 ## [0.12.0] - 2026-12-29
 

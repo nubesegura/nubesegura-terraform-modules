@@ -1,6 +1,7 @@
 # Terragrunt layout template
 
-Starting point for an application repository that consumes the blocks of this library. It holds the root (provider
+Starting point for an AWS application repository that consumes the blocks of `blocks/aws/`. There is no
+template for Google Cloud. It holds the root (provider
 with the five mandatory tags, S3 backend, naming inputs), one shared unit file and `dev` and `prod` in `us-east-2`.
 It is only formatted here (`terragrunt hcl fmt --check`); it is never planned or applied in this repository.
 
