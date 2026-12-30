@@ -66,7 +66,8 @@ Every block follows these rules:
    real provider, so `terraform test` needs no credentials or network access to the cloud.
 4. **Secure defaults.** With only its required inputs a block has no public access, encryption on (customer-managed
    KMS where data lives) and logs on. Each input that relaxes a default says so in its name and description and is
-   covered by a test.
+   covered by a test; this covers `deletion_protection` of `eks-cluster` and `sqs_managed_encryption` of `sqs-queue`,
+   whose descriptions say that they relax a default.
    One exception: the access logs of `cloudfront-distribution` need a bucket of the caller, so they are off by default and
    its README says so.
    Google Cloud encrypts everything with its own keys, so there `kms_key_id` is optional (null keeps the Google key) and
@@ -77,8 +78,10 @@ Every block follows these rules:
 5. **Names and tags.** Names are built inside the block with the team pattern from parts the caller supplies
    (`context`, `region_code`, `env_type`, optional descriptor). Mandatory tags come only from the caller's provider
    `default_tags`. The only tag a block sets is `Name`: on the network resources, on the key of `kms-key` through its
-   option, on the certificate of `acm-certificate` and on the distribution of `cloudfront-distribution`. The block
-   holds no account id, domain, e-mail address or environment-specific value.
+   option, on the certificate of `acm-certificate`, on the distribution of `cloudfront-distribution`, on the cluster
+   of `eks-cluster` and on what the launch template of `eks-node-group` creates. Tags that come from inputs of the
+   caller (the subnet tags of `vpc`, `propagated_tags` and `instance_tags`) are set as given. The block holds no
+   account id, domain, e-mail address or environment-specific value.
    In Google Cloud the mandatory labels come from the provider `default_labels`; global names (secrets, service accounts)
    carry no region code. The provider skips `default_labels` where the resource has only `user_labels`, so
    `blocks/gcp/alert-policies` takes them as an input.

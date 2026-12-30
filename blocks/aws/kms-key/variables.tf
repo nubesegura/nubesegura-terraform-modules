@@ -206,6 +206,11 @@ variable "account_statements" {
     )
     error_message = "each account statement needs a unique alphanumeric sid that the block does not use."
   }
+
+  validation {
+    condition     = !var.allow_autoscaling_node_volumes || !anytrue([for s in var.account_statements : contains(["AutoScalingNodeVolumes", "AutoScalingNodeVolumeGrants"], s.sid)])
+    error_message = "with allow_autoscaling_node_volumes, account_statements must not use the sid AutoScalingNodeVolumes or AutoScalingNodeVolumeGrants."
+  }
 }
 
 variable "deny_grants_by_other_principals" {
@@ -302,6 +307,11 @@ variable "custom_statements" {
     error_message = "each custom statement needs a unique alphanumeric sid that neither the block nor account_statements uses."
   }
 
+  validation {
+    condition     = !var.allow_autoscaling_node_volumes || !anytrue([for s in coalesce(var.custom_statements, []) : contains(["AutoScalingNodeVolumes", "AutoScalingNodeVolumeGrants"], s.sid)])
+    error_message = "with allow_autoscaling_node_volumes, custom_statements must not use the sid AutoScalingNodeVolumes or AutoScalingNodeVolumeGrants."
+  }
+
   # These inputs only shape the statements that are replaced: refusing them avoids a restriction that does nothing.
   validation {
     condition = var.custom_statements == null ? true : (
@@ -311,5 +321,25 @@ variable "custom_statements" {
       (var.grant_via_services == null || var.deny_direct_grants)
     )
     error_message = "with custom_statements, the inputs of the general statements have no effect: leave usage_principal_arn_patterns and restrict_to_caller_account unset, set grant_principal_arn_patterns only with deny_grants_by_other_principals, and set grant_via_services only with deny_direct_grants, and leave via_services empty unless deny_direct_grants uses it (grant_via_services unset)."
+  }
+}
+
+variable "allow_autoscaling_node_volumes" {
+  type        = bool
+  description = "Widens who can use the key: lets the Auto Scaling service-linked role of this account use it, and create grants for AWS resources, through EC2 only (encrypted volumes of instances in Auto Scaling groups, such as EKS managed nodes). The role must already exist."
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = var.allow_autoscaling_node_volumes && var.deny_direct_grants ? contains(var.grant_via_services == null ? var.via_services : var.grant_via_services, "ec2") : true
+    error_message = "allow_autoscaling_node_volumes with deny_direct_grants needs ec2 in grant_via_services (via_services when null): otherwise the grants of Auto Scaling are denied."
+  }
+
+  validation {
+    condition = var.allow_autoscaling_node_volumes && var.deny_grants_by_other_principals ? anytrue([
+      for p in coalesce(var.grant_principal_arn_patterns, []) :
+      can(regex("^${replace(replace(replace(replace(p, ".", "[.]"), "+", "[+]"), "*", ".*"), "?", ".")}$", local.autoscaling_role_arn))
+    ]) : true
+    error_message = "allow_autoscaling_node_volumes with deny_grants_by_other_principals needs a pattern in grant_principal_arn_patterns that matches the Auto Scaling service-linked role: otherwise its grants are denied."
   }
 }

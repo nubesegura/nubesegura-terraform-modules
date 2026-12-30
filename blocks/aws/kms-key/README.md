@@ -26,6 +26,7 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 - Every entry of `via_services`, `grant_via_services` and `service_producers` widens who can use the key.
 - `allow_events_without_source_account = true` (off by default) removes a protection. See below.
 - Every entry of `log_group_arn_patterns`, `account_statements` and `custom_statements` widens who can use the key.
+- `allow_autoscaling_node_volumes = true` lets the Auto Scaling service-linked role use the key. See below.
 
 Without `custom_statements`, pass at least one entry in `via_services` and in `service_producers`.
 
@@ -78,6 +79,12 @@ The default policy lets every principal of the account use the key through `via_
 
 **On a key that already exists:** this changes the policy in place; a principal or service that relied on the general statements loses the key.
 
+## Node volumes of Auto Scaling groups
+
+`allow_autoscaling_node_volumes = true` (off by default) adds two statements after the log statement, with the Auto Scaling service-linked role (`AWSServiceRoleForAutoScaling`) as principal: `AutoScalingNodeVolumes` (data use) and `AutoScalingNodeVolumeGrants` (grants for AWS resources). Both require this account and EC2 of this Region. Instances of an Auto Scaling group, EKS managed nodes included, cannot start with volumes encrypted with this key without them.
+
+The role must already exist in the account: KMS rejects a policy that names a missing one. With `deny_direct_grants`, `ec2` must be a grant service; with `deny_grants_by_other_principals`, one of the patterns must cover the role. Both statement ids are then reserved.
+
 ## Grants and Name tag
 
 `grant_via_services` narrows the services that may create grants (by default the same as `via_services`). `name_tag = true` adds a `Name` tag, the only tag the block sets.
@@ -120,6 +127,7 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_account_statements"></a> [account\_statements](#input\_account\_statements) | Extra allow statements for principals of this account, always with a condition and limited to data use actions. Each one widens who can use the key. | `list(object({ sid = string, actions = list(string), condition = map(map(list(string))) }))` | `[]` | no |
 | <a name="input_alias_descriptor"></a> [alias\_descriptor](#input\_alias\_descriptor) | Kebab-case naming segment placed before the environment in the alias (and in the Name tag); null for none. | `string` | `null` | no |
+| <a name="input_allow_autoscaling_node_volumes"></a> [allow\_autoscaling\_node\_volumes](#input\_allow\_autoscaling\_node\_volumes) | Widens who can use the key: lets the Auto Scaling service-linked role of this account use it, and create grants for AWS resources, through EC2 only (encrypted volumes of instances in Auto Scaling groups, such as EKS managed nodes). The role must already exist. | `bool` | `false` | no |
 | <a name="input_allow_events_without_source_account"></a> [allow\_events\_without\_source\_account](#input\_allow\_events\_without\_source\_account) | Relaxes protection: moves events.amazonaws.com (it must be in service\_producers) to its own statement WITHOUT the aws:SourceAccount condition, so the key no longer checks which account the EventBridge request comes from. Needed for EventBridge rules to publish to a topic encrypted with this key: AWS does not support aws:SourceAccount, aws:SourceArn or aws:SourceOrgID in the key policy for that delivery (https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html). | `bool` | `false` | no |
 | <a name="input_context"></a> [context](#input\_context) | Functional context shared by every resource of the workload (naming segment). | `string` | n/a | yes |
 | <a name="input_custom_statements"></a> [custom\_statements](#input\_custom\_statements) | Replaces the general usage and grant statements (KeyUsageByAccountPrincipals, KeyGrantsForAwsResources) with these allow statements; the administration statement always stays. Each one is for the account principals (narrow them with aws:PrincipalArn in condition) or, with service\_principals, for those AWS services. null keeps the general statements. With it, via\_services must be empty unless deny\_direct\_grants uses it (grant\_via\_services unset), and service\_producers = [] leaves out the producer statement. | <pre>list(object({<br/>    sid                = string<br/>    actions            = list(string)<br/>    service_principals = optional(list(string), [])<br/>    condition          = map(map(list(string)))<br/>  }))</pre> | `null` | no |

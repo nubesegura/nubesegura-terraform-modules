@@ -98,3 +98,27 @@ variable "create_nat_eip" {
   description = "Create one Elastic IP for a NAT gateway; it is billed while it exists."
   default     = false
 }
+
+variable "public_subnet_tags" {
+  type        = map(string)
+  description = "Extra tags of the public subnets, added to Name. The key Name and the prefix aws: are refused."
+  default     = {}
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for k in keys(var.public_subnet_tags) : k != "Name" && !startswith(lower(k), "aws:")])
+    error_message = "public_subnet_tags must not contain the key Name or a key with the prefix aws:."
+  }
+}
+
+variable "private_subnet_tags" {
+  type        = map(string)
+  description = "Extra tags of the private subnets, added to Name. The key Name and the prefix aws: are refused."
+  default     = {}
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for k in keys(var.private_subnet_tags) : k != "Name" && !startswith(lower(k), "aws:")])
+    error_message = "private_subnet_tags must not contain the key Name or a key with the prefix aws:."
+  }
+}

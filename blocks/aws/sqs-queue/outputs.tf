@@ -20,8 +20,8 @@ output "effective_settings" {
     retention_seconds    = aws_sqs_queue.this.message_retention_seconds
     receive_wait_seconds = aws_sqs_queue.this.receive_wait_time_seconds
     max_message_size     = aws_sqs_queue.this.max_message_size
-    kms_key_id           = aws_sqs_queue.this.kms_master_key_id
-    kms_reuse_seconds    = aws_sqs_queue.this.kms_data_key_reuse_period_seconds
+    kms_key_id           = var.kms_key_id == null ? null : aws_sqs_queue.this.kms_master_key_id
+    kms_reuse_seconds    = local.kms_reuse_seconds == null ? null : aws_sqs_queue.this.kms_data_key_reuse_period_seconds
     redrive_dlq_arn      = var.redrive == null ? null : var.redrive.dlq_arn
     redrive_max_count    = var.redrive == null ? null : var.redrive.max_receive_count
     policy_sids          = [for s in local.queue_policy.Statement : s.Sid]

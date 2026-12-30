@@ -19,6 +19,8 @@ Names are built from `context`, `region_code`, `env_type` and the descriptor whe
 
 Subnets are slices of `cidr_block`: with the defaults and a /16, the public ones are numbers 1 and 2 and the private ones 11 and 12 of the /24 range. Resources that have no name of their own get a `Name` tag, the only tag the block sets.
 
+`public_subnet_tags` and `private_subnet_tags` add your own tags to the subnets of each type (for example the ones that load balancer controllers look for), next to `Name`. The key `Name` and the prefix `aws:` are refused.
+
 ## What the block does not do
 
 - **It creates no VPC flow logs.** Add them yourself where you need them.
@@ -78,7 +80,9 @@ No modules.
 | <a name="input_descriptor"></a> [descriptor](#input\_descriptor) | Optional kebab-case descriptor that identifies the network inside the workload (naming segment). | `string` | `null` | no |
 | <a name="input_env_type"></a> [env\_type](#input\_env\_type) | Environment type, always the last segment of every name. | `string` | n/a | yes |
 | <a name="input_private_subnet_netnums"></a> [private\_subnet\_netnums](#input\_private\_subnet\_netnums) | Subnet numbers of the private subnets inside the VPC block, first zone first. | `list(number)` | <pre>[<br/>  11,<br/>  12<br/>]</pre> | no |
+| <a name="input_private_subnet_tags"></a> [private\_subnet\_tags](#input\_private\_subnet\_tags) | Extra tags of the private subnets, added to Name. The key Name and the prefix aws: are refused. | `map(string)` | `{}` | no |
 | <a name="input_public_subnet_netnums"></a> [public\_subnet\_netnums](#input\_public\_subnet\_netnums) | Subnet numbers of the public subnets inside the VPC block, first zone first. | `list(number)` | <pre>[<br/>  1,<br/>  2<br/>]</pre> | no |
+| <a name="input_public_subnet_tags"></a> [public\_subnet\_tags](#input\_public\_subnet\_tags) | Extra tags of the public subnets, added to Name. The key Name and the prefix aws: are refused. | `map(string)` | `{}` | no |
 | <a name="input_region_code"></a> [region\_code](#input\_region\_code) | Region code without dashes (naming segment). | `string` | n/a | yes |
 | <a name="input_subnet_newbits"></a> [subnet\_newbits](#input\_subnet\_newbits) | Bits added to the VPC prefix for every subnet (8 gives /24 subnets in a /16). | `number` | `8` | no |
 
