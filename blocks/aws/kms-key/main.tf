@@ -99,6 +99,31 @@ locals {
     },
   ] : s if var.custom_statements == null]
 
+  # A service-linked role has a policy that cannot be edited and holds no KMS action, so the key policy must name it.
+  autoscaling_role_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
+  autoscaling_condition = {
+    "kms:CallerAccount" = data.aws_caller_identity.current.account_id
+    "kms:ViaService"    = "ec2.${data.aws_region.current.region}.${data.aws_partition.current.dns_suffix}"
+  }
+  autoscaling_statements = [for s in [
+    {
+      Sid       = "AutoScalingNodeVolumes"
+      Effect    = "Allow"
+      Principal = { AWS = local.autoscaling_role_arn }
+      Action    = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey"]
+      Resource  = "*"
+      Condition = { StringEquals = local.autoscaling_condition }
+    },
+    {
+      Sid       = "AutoScalingNodeVolumeGrants"
+      Effect    = "Allow"
+      Principal = { AWS = local.autoscaling_role_arn }
+      Action    = "kms:CreateGrant"
+      Resource  = "*"
+      Condition = { StringEquals = local.autoscaling_condition, Bool = { "kms:GrantIsForAWSResource" = "true" } }
+    },
+  ] : s if var.allow_autoscaling_node_volumes]
+
   # One value is written as a string and several as a list, as in a hand-written policy.
   custom_statements = [for s in coalesce(var.custom_statements, []) : {
     Sid    = s.sid
@@ -133,7 +158,7 @@ locals {
 
   # Statements, in this order: administration, usage through the services of the workload, grants only for AWS
   # resources, the service producers of this account and, only when asked for, EventBridge without a source condition,
-  # the CloudWatch Logs service, the account statements of the caller and the grant denials. With custom_statements the
+  # the CloudWatch Logs service, the Auto Scaling node volumes, the account statements of the caller and the grant denials. With custom_statements the
   # usage and grant statements are left out and the statements of the caller come before the grant denials.
   key_policy = {
     Version = "2012-10-17"
@@ -163,7 +188,7 @@ locals {
         ]
         Resource = "*"
       },
-    ], local.general_statements, local.producer_statements, local.events_statements, local.log_statements, local.account_statements, local.custom_statements, local.deny_statements, local.other_principal_statements)
+    ], local.general_statements, local.producer_statements, local.events_statements, local.log_statements, local.autoscaling_statements, local.account_statements, local.custom_statements, local.deny_statements, local.other_principal_statements)
   }
 }
 

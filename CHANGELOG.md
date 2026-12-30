@@ -10,6 +10,16 @@ blocks can skip it. Breaking changes start with **BREAKING** and give the migrat
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
+### Added
+
+- `blocks/aws/eks-cluster`: new block. Private EKS cluster with encrypted secrets, encrypted control plane logs, API authentication and deletion protection.
+- `blocks/aws/eks-node-group`: new block. Managed node group with metadata tokens (hop limit 1), encrypted disks and tags on instances, volumes and interfaces.
+- `blocks/aws/vpc`: optional `public_subnet_tags` and `private_subnet_tags`.
+- `blocks/aws/sqs-queue`: optional `sqs_managed_encryption`; `kms_key_id` is now optional, and exactly one of the two is required.
+- `blocks/aws/kms-key`: optional `allow_autoscaling_node_volumes`, the statements for the Auto Scaling service-linked role.
+
 ## [1.0.0] - 2026-12-30
 
 One folder per cloud, and the first blocks for Google Cloud.

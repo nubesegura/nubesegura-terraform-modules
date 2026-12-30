@@ -40,7 +40,7 @@ resource "aws_subnet" "public" {
   cidr_block              = cidrsubnet(var.cidr_block, var.subnet_newbits, each.value.netnum)
   map_public_ip_on_launch = false
 
-  tags = { Name = "snet-${local.stem}-public-${each.key}-${var.env_type}" }
+  tags = merge(var.public_subnet_tags, { Name = "snet-${local.stem}-public-${each.key}-${var.env_type}" })
 }
 
 resource "aws_subnet" "private" {
@@ -51,7 +51,7 @@ resource "aws_subnet" "private" {
   cidr_block              = cidrsubnet(var.cidr_block, var.subnet_newbits, each.value.netnum)
   map_public_ip_on_launch = false
 
-  tags = { Name = "snet-${local.stem}-private-${each.key}-${var.env_type}" }
+  tags = merge(var.private_subnet_tags, { Name = "snet-${local.stem}-private-${each.key}-${var.env_type}" })
 }
 
 resource "aws_internet_gateway" "this" {

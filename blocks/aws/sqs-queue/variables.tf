@@ -40,12 +40,25 @@ variable "descriptor" {
 
 variable "kms_key_id" {
   type        = string
-  description = "Key id or ARN of the customer managed key that encrypts the queue."
+  description = "Key id or ARN of the customer managed key that encrypts the queue. Required unless sqs_managed_encryption is true."
+  default     = null
 
   validation {
-    condition     = length(var.kms_key_id) > 0
+    condition     = var.kms_key_id == null ? true : length(var.kms_key_id) > 0
     error_message = "kms_key_id must not be empty."
   }
+
+  validation {
+    condition     = (var.kms_key_id != null) != var.sqs_managed_encryption
+    error_message = "set exactly one of kms_key_id and sqs_managed_encryption."
+  }
+}
+
+variable "sqs_managed_encryption" {
+  type        = bool
+  description = "Relaxes the default: true encrypts the queue with the key managed by SQS, so there is no customer managed key, no key policy and no key usage record. Leave kms_key_id unset."
+  default     = false
+  nullable    = false
 }
 
 variable "visibility_timeout" {

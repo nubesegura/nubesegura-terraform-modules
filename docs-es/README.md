@@ -25,6 +25,8 @@ Versión en inglés (la de referencia): [README.md](../README.md).
 | [ecs-cluster](../blocks/aws/ecs-cluster/) | Clúster de ECS con Container Insights |
 | [ecs-service](../blocks/aws/ecs-service/) | Servicio de Fargate en subredes privadas, con reversión de despliegues fallidos |
 | [ecs-task](../blocks/aws/ecs-task/) | Definición de tarea de Fargate con un contenedor, sus roles y su grupo de logs |
+| [eks-cluster](../blocks/aws/eks-cluster/) | Clúster de EKS privado con secretos y logs del plano de control cifrados, autenticación por API y protección contra borrado |
+| [eks-node-group](../blocks/aws/eks-node-group/) | Grupo de nodos administrado de EKS con metadatos endurecidos, discos cifrados y etiquetas propagadas |
 | [eks-pod-identity](../blocks/aws/eks-pod-identity/) | Rol de IAM de una cuenta de servicio de Kubernetes, con su política en línea y su asociación de EKS Pod Identity |
 | [elasticache-redis](../blocks/aws/elasticache-redis/) | Grupo de replicación de Redis sin modo clúster, cifrado en tránsito y en reposo |
 | [event-bus](../blocks/aws/event-bus/) | Bus de eventos propio, publicación solo desde la cuenta, archivo |

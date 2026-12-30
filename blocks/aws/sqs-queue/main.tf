@@ -11,6 +11,9 @@ locals {
   events_service = "events.${data.aws_partition.current.dns_suffix}"
   alarm_name     = "alrm-${var.region_code}-${var.context}-${var.descriptor}-not-empty-${var.env_type}"
 
+  # SQS managed encryption has no data key to reuse.
+  kms_reuse_seconds = var.sqs_managed_encryption ? null : 300
+
   # Sources allowed by pattern are always limited to this account twice: aws:SourceAccount and the ARN prefix.
   source_arn_prefix = "arn:${data.aws_partition.current.partition}"
   source_arn_scope  = "${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
@@ -81,7 +84,8 @@ resource "aws_sqs_queue" "this" {
   receive_wait_time_seconds         = var.receive_wait_seconds
   max_message_size                  = 1048576
   kms_master_key_id                 = var.kms_key_id
-  kms_data_key_reuse_period_seconds = 300
+  kms_data_key_reuse_period_seconds = local.kms_reuse_seconds
+  sqs_managed_sse_enabled           = var.sqs_managed_encryption ? true : null
   redrive_policy = var.redrive == null ? null : jsonencode({
     deadLetterTargetArn = var.redrive.dlq_arn
     maxReceiveCount     = var.redrive.max_receive_count

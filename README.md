@@ -24,6 +24,8 @@ Spanish version: [docs-es/README.md](docs-es/README.md).
 | [ecs-cluster](blocks/aws/ecs-cluster/) | ECS cluster with Container Insights |
 | [ecs-service](blocks/aws/ecs-service/) | Fargate service in private subnets, with rollback of failed deployments |
 | [ecs-task](blocks/aws/ecs-task/) | Fargate task definition with one container, its roles and log group |
+| [eks-cluster](blocks/aws/eks-cluster/) | Private EKS cluster with encrypted secrets and control plane logs, API authentication and deletion protection |
+| [eks-node-group](blocks/aws/eks-node-group/) | EKS managed node group with hardened metadata, encrypted disks and propagated tags |
 | [eks-pod-identity](blocks/aws/eks-pod-identity/) | IAM role of one Kubernetes service account, with its inline policy and EKS Pod Identity association |
 | [elasticache-redis](blocks/aws/elasticache-redis/) | Redis replication group without cluster mode, encrypted in transit and at rest |
 | [event-bus](blocks/aws/event-bus/) | Custom event bus, account-only publishing, archive |
